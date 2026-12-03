@@ -301,17 +301,18 @@ export function AuthProvider({ children }) {
     let cancelled = false
 
     api.refreshToken(refresh)
-      .then(({ access: newAccess, active_tenant_id: newTenantId }) => {
+      .then(({ access: newAccess, refresh: newRefresh, active_tenant_id: newTenantId }) => {
         if (cancelled) return
         if (api.setAccessToken) api.setAccessToken(newAccess)
         setAccess(newAccess)
+        if (newRefresh) setRefresh(newRefresh)
         if (newTenantId) {
           setActiveTenantId(newTenantId)
           setApiActiveTenantId(newTenantId)
         }
       })
-      .catch(() => {
-        if (!cancelled) logout()
+      .catch((error) => {
+        if (!cancelled && error?.code !== 'ERR_CANCELED') logout()
       })
 
     return () => { cancelled = true }
