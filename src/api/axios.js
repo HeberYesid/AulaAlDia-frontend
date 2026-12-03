@@ -12,6 +12,7 @@ export const api = axios.create({
 
 let memoryAccessToken = null
 let memoryTenantId = null
+let refreshInFlight = null
 
 api.setAccessToken = function (token) {
   memoryAccessToken = token || null
@@ -21,15 +22,29 @@ api.getAccessToken = function () {
   return memoryAccessToken || null
 }
 
-api.refreshToken = async function (refreshToken) {
-  const { data } = await axios.post(`${API_BASE}${API_ENDPOINTS.auth.tokenRefresh}`, {
+api.refreshToken = function (refreshToken) {
+  if (refreshInFlight?.token === refreshToken) return refreshInFlight.promise
+
+  const promise = axios.post(`${API_BASE}${API_ENDPOINTS.auth.tokenRefresh}`, {
     refresh: refreshToken,
   })
-  setTokens({
-    access: data.access,
-    active_tenant_id: data.active_tenant_id ?? getActiveTenantId(),
-  })
-  return data
+    .then(({ data }) => {
+      if (getTokens()?.refresh !== refreshToken) {
+        throw new axios.CanceledError('La sesión cambió durante la renovación.')
+      }
+      setTokens({
+        access: data.access,
+        refresh: data.refresh || refreshToken,
+        active_tenant_id: data.active_tenant_id ?? getActiveTenantId(),
+      })
+      return data
+    })
+    .finally(() => {
+      if (refreshInFlight?.promise === promise) refreshInFlight = null
+    })
+
+  refreshInFlight = { token: refreshToken, promise }
+  return promise
 }
 
 export function setAccessToken(token) {
@@ -123,19 +138,6 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-let isRefreshing = false
-let pending = []
-
-function onRefreshed(token) {
-  pending.forEach((cb) => cb(token))
-  pending = []
-}
-
-function rejectPending(error) {
-  pending.forEach((cb) => cb(Promise.reject(error)))
-  pending = []
-}
-
 api.interceptors.response.use(
   (resp) => resp,
   async (error) => {
@@ -146,33 +148,15 @@ api.interceptors.response.use(
       if (!auth?.refresh) {
         return Promise.reject(attachUserMessage(error))
       }
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          pending.push((token) => {
-            original.headers['Authorization'] = 'Bearer ' + token
-            resolve(api(original))
-          })
-        })
-      }
-      isRefreshing = true
       try {
-        const { data } = await axios.post(`${API_BASE}${API_ENDPOINTS.auth.tokenRefresh}`, {
-          refresh: auth.refresh,
-        })
-        setTokens({
-          access: data.access,
-          active_tenant_id: data.active_tenant_id ?? getActiveTenantId(),
-        })
-        isRefreshing = false
-        onRefreshed(data.access)
-        original.headers['Authorization'] = 'Bearer ' + data.access
+        await api.refreshToken(auth.refresh)
         return api(original)
       } catch (e) {
-        isRefreshing = false
-        memoryAccessToken = null
-        rejectPending(e)
-        localStorage.removeItem('auth')
-        notifyAuthInvalidated()
+        if (getTokens()?.refresh === auth.refresh) {
+          memoryAccessToken = null
+          localStorage.removeItem('auth')
+          notifyAuthInvalidated()
+        }
         return Promise.reject(attachUserMessage(e))
       }
     }

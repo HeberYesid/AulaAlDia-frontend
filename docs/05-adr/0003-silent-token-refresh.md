@@ -16,18 +16,22 @@ Teníamos que decidir cómo manejar esta expiración:
 
 Implementamos la opción 3: **Refresh reactivo/silencioso mediante interceptores de Axios** (`src/api/axios.js`).
 
-1. Axios atrapa cualquier respuesta `401`.
-2. Si tenemos un refresh token y no estamos ya refrescando (`isRefreshing === false`), hacemos un request a `/api/v1/auth/token/refresh/`.
-3. Todas las llamadas subsecuentes que fallen con 401 mientras el refresh está en curso se "encolan" en un array en memoria (`pendingRequests`).
-4. Cuando el refresh tiene éxito, guardamos el nuevo token y ejecutamos todas las llamadas encoladas con el nuevo header de autorización.
+1. Axios intercepta las respuestas `401` y busca el token de renovación de la sesión activa.
+2. Al restaurar una sesión o recibir un `401`, el cliente solicita la renovación a `/api/v1/auth/token/refresh/`. Las llamadas con el mismo token comparten la solicitud que está en curso en la pestaña.
+3. Al completar la renovación se conserva el token de acceso solo en memoria y se guarda el token de renovación nuevo que entrega la API. Las peticiones pendientes pueden reintentar una vez.
+4. Si la sesión cambió mientras llegaba la respuesta, el cliente descarta el resultado de la sesión anterior.
 
 ## 3. Consecuencias
 
 ### Positivas
 - **Experiencia de usuario fluida**: El usuario nunca se da cuenta de que su token expiró. Sus clics y peticiones siguen funcionando con una latencia ligeramente mayor mientras ocurre el refresh en background.
-- **Evita Race Conditions**: Gracias al flag `isRefreshing` y la cola de `pendingRequests`, si una página hace 5 llamadas API simultáneas al cargar y el token está expirado, solo se hace **un** request de refresh, no cinco.
+- **Renovación compartida en la pestaña:** la restauración de sesión y las peticiones que reciben `401` pueden usar la misma renovación en curso.
 - **Robustez cross-tab**: El AuthContext escucha eventos del storage. Si una pestaña falla el refresh y desloguea al usuario, las demás pestañas lo detectan y también se desloguean.
 
 ### Negativas
-- **Lógica compleja**: El interceptor de respuesta en `axios.js` es uno de los bloques de código más complejos de la aplicación debido al manejo de asincronía y colas de promesas.
+- **Alcance de la coordinación:** la renovación en curso se comparte dentro de la pestaña. El almacenamiento de la sesión se sincroniza entre pestañas, pero las solicitudes en curso no.
 - **Edge cases con el primer request fallido**: Si el backend está temporalmente caído durante el refresh, el usuario es deslogueado abruptamente, perdiendo cualquier progreso en formularios locales.
+
+## 4. Prueba de regresión
+
+Con el entorno de la [guía E2E](../04-quality/e2e-api-real.md), ejecutar `pnpm test:e2e e2e/session-reload.spec.js`. La prueba recarga dos veces la página de materias y confirma que se mantiene la misma sesión e institución.

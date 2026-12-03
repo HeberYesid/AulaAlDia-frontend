@@ -179,6 +179,7 @@ pnpm test:coverage
 ```
 
 Los archivos de prueba viven junto al código en carpetas `__tests__/` dentro de cada módulo.
+Para correr `pnpm test:e2e`, sigue la [guía de E2E contra la API real](docs/04-quality/e2e-api-real.md).
 
 ---
 

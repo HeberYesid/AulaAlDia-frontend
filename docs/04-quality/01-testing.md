@@ -202,7 +202,7 @@ pnpm test:ui
 # Con reporte de cobertura
 pnpm test:coverage
 
-# E2E con Playwright
+# E2E con Playwright (requiere preparar la API y compilar el frontend)
 pnpm test:e2e
 ```
 
@@ -226,10 +226,10 @@ El build de CI falla si no se cumplen estos umbrales.
 Los tests de integración validan flujos que cruzan múltiples componentes:
 
 ### `auth-protected-route.integration.test.jsx`
-Verifica que `ProtectedRoute` interactúa correctamente con `AuthContext`:
-- Redirect a `/login` cuando no hay usuario
-- Mostrar contenido cuando el usuario tiene el rol correcto
-- Gate de año escolar cuando no está activo
+Verifica la interacción entre `ProtectedRoute`, `AuthContext` y el formulario de inicio de sesión:
+- Redirige a `/login` cuando no hay usuario.
+- Regresa a la ruta solicitada al iniciar sesión.
+- Permite o deniega el acceso según el catálogo de instituciones autorizadas.
 
 ### `notification-bell.integration.test.jsx`
 Verifica el flujo completo de `NotificationBell`:
@@ -241,26 +241,7 @@ Verifica el flujo completo de `NotificationBell`:
 
 ## Tests E2E (Playwright)
 
-### Configuración
-
-```javascript
-// playwright.config.js
-{
-  testDir: './e2e',
-  webServer: {
-    command: 'pnpm dev',
-    port: 5173,
-  },
-}
-```
-
-### Tests existentes
-- `01_home.spec.js` — Verifica que la home pública carga correctamente
-
-### Ejecutar
-```powershell
-pnpm test:e2e
-```
+`e2e/01_home.spec.js` prueba el inicio y el cierre de sesión y el aislamiento de materias entre instituciones en Chromium. Para preparar Django y PostgreSQL con datos sintéticos y ejecutar el build en Vite Preview, sigue la [guía de E2E contra la API real](e2e-api-real.md).
 
 ---
 
