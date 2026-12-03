@@ -1,39 +1,41 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { api, setApiActiveTenantId, setAccessToken } from '../axios';
 
+async function echoRequestHeaders(config) {
+    return { data: config.headers.toJSON(), status: 200, config };
+}
+
 describe('axios api utility', () => {
-    beforeEach(() => {
+    afterEach(() => {
         localStorage.clear();
         setApiActiveTenantId(null);
         setAccessToken(null);
     });
 
-    const reqInterceptor = api.interceptors.request.handlers && api.interceptors.request.handlers.length > 0
-        ? api.interceptors.request.handlers[0].fulfilled
-        : null;
-
-    it('request interceptor adds headers when tokens and tenant exist', async () => {
-        if (!reqInterceptor) return;
-
+    it('envía la autorización y la institución activa en una petición', async () => {
         setAccessToken('test-token');
         setApiActiveTenantId('test-tenant');
 
-        const config = { headers: {} };
-        const newConfig = await reqInterceptor(config);
+        const { data: headers } = await api.get('/api/v1/auth/me/', { adapter: echoRequestHeaders });
 
-        expect(newConfig.headers['Authorization']).toBe('Bearer test-token');
-        expect(newConfig.headers['X-Tenant-ID']).toBe('test-tenant');
+        expect(headers.Authorization).toBe('Bearer test-token');
+        expect(headers['X-Tenant-ID']).toBe('test-tenant');
     });
 
-    it('request interceptor omits Authorization if no token', async () => {
-        if (!reqInterceptor) return;
-
+    it('envía la institución seleccionada antes del login sin autorización', async () => {
         setApiActiveTenantId('tenant-2');
-        const config = { headers: {} };
-        const newConfig = await reqInterceptor(config);
 
-        expect(newConfig.headers['Authorization']).toBeUndefined();
-        expect(newConfig.headers['X-Tenant-ID']).toBe('tenant-2');
+        const { data: headers } = await api.post('/api/v1/auth/login/', {}, { adapter: echoRequestHeaders });
+
+        expect(headers.Authorization).toBeUndefined();
+        expect(headers['X-Tenant-ID']).toBe('tenant-2');
+    });
+
+    it('omite ambas cabeceras en peticiones sin sesión ni institución', async () => {
+        const { data: headers } = await api.get('/api/v1/auth/me/', { adapter: echoRequestHeaders });
+
+        expect(headers.Authorization).toBeUndefined();
+        expect(headers['X-Tenant-ID']).toBeUndefined();
     });
 
     it('storage persistence check on setActiveTenantId', () => {

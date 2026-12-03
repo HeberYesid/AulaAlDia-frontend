@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '../state/AuthContext'
 import ProtectedRoute from '../components/ProtectedRoute'
+import Login from '../pages/Login'
 import { api, setApiActiveTenantId } from '../api/axios'
 
 vi.mock('../api/axios', async () => {
@@ -22,7 +23,7 @@ vi.mock('../api/axios', async () => {
   }
 })
 
-function renderProtectedRouteApp(initialPath = '/private') {
+function renderProtectedRouteApp(initialPath = '/private', loginPage = <div>Login Page</div>) {
   return render(
     <MemoryRouter
       initialEntries={[initialPath]}
@@ -30,7 +31,7 @@ function renderProtectedRouteApp(initialPath = '/private') {
     >
       <AuthProvider>
         <Routes>
-          <Route path="/login" element={<div>Login Page</div>} />
+          <Route path="/login" element={loginPage} />
           <Route
             path="/"
             element={(
@@ -79,12 +80,44 @@ describe('Auth + ProtectedRoute integration', () => {
 
   afterEach(() => {
     localStorage.clear()
+    api.setAccessToken(null)
   })
 
   it('redirects to login when no auth is stored', async () => {
     renderProtectedRouteApp('/private')
 
     expect(await screen.findByText('Login Page')).toBeInTheDocument()
+  })
+
+  it('regresa a la ruta solicitada tras iniciar sesión con una institución autorizada', async () => {
+    const user = userEvent.setup()
+    const email = 'docente@example.test'
+    const tenantId = 'tenant-1'
+    api.post.mockResolvedValueOnce({
+      data: { user: { email, role: 'TEACHER' }, access: 'access-token', active_tenant_id: tenantId },
+    })
+    api.get.mockImplementation((url) => {
+      if (url === '/api/v1/auth/my-tenants/') {
+        return Promise.resolve({
+          data: { active_tenant_id: tenantId, tenants: [{ tenant_id: tenantId }] },
+        })
+      }
+      if (url === '/api/v1/courses/active-school-year-status/') {
+        return Promise.resolve({ data: { has_active_school_year: true } })
+      }
+      return Promise.reject(new Error(`Unexpected GET ${url}`))
+    })
+
+    renderProtectedRouteApp('/private', <Login />)
+
+    const emailInput = await screen.findByLabelText('Correo Electrónico')
+    expect(screen.queryByText('Private Page')).not.toBeInTheDocument()
+    await user.type(emailInput, email)
+    await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'synthetic-password')
+    await user.click(screen.getByRole('button', { name: 'Entrar', exact: true }))
+
+    expect(await screen.findByText('Private Page')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Entrar', exact: true })).not.toBeInTheDocument()
   })
 
   it('allows tenant-protected route when active tenant is authorized', async () => {

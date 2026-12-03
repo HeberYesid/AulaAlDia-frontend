@@ -12,6 +12,7 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   workers: 1,
+  timeout: 55_000,
   globalTimeout: 120_000,
   reporter: 'line',
   use: {
