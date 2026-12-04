@@ -48,7 +48,7 @@ describe('StudentDashboard page', () => {
     
     renderComponent();
     
-    expect(screen.getByText(/Cargando dashboard/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando tu panel académico');
   });
 
   it('renders empty data states correctly', async () => {
@@ -70,7 +70,7 @@ describe('StudentDashboard page', () => {
     renderComponent();
     
     await waitFor(() => {
-      expect(screen.getByText('Mis Materias')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Mis materias' })).toBeInTheDocument();
       expect(screen.getByText('No estás inscrito en ninguna materia')).toBeInTheDocument();
       expect(screen.getByText('¡No tienes ejercicios pendientes!')).toBeInTheDocument();
       expect(screen.getByText('No tienes resultados aún')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('StudentDashboard page', () => {
       expect(screen.getByText(/2 faltas/i)).toBeInTheDocument();
       expect(screen.getByText('Homework 1')).toBeInTheDocument();
       expect(screen.getByText('Quiz 1')).toBeInTheDocument();
-      expect(screen.getByText('Nota 4.50')).toBeInTheDocument();
+      expect(screen.getByText('Nota 4,50')).toBeInTheDocument();
     });
 
     const pendingLink = screen.getByRole('link', { name: /Homework 1/i });

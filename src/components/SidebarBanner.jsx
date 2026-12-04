@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { CalendarDays, Megaphone, X } from 'lucide-react'
 import { api } from '../api/axios'
 import { renderSafeMarkdown } from '../utils/markdown'
 import { unwrapListData } from '../utils/pagination'
@@ -14,7 +15,9 @@ export default function SidebarBanner() {
   const [events, setEvents] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [loading, setLoading] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
+  const dialogRef = useRef(null)
+  const dialogId = `news-${useId().replaceAll(':', '')}`
+  const pressedOutside = useRef(false)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -57,72 +60,69 @@ export default function SidebarBanner() {
     loadData()
   }, [loadData])
 
-  useEffect(() => {
-    if (!isOpen) return
+  function openDialog(event) {
+    const dialog = dialogRef.current
+    // Some browsers do not focus buttons on click; keep the native return target consistent.
+    event.currentTarget.focus()
+    dialog.showModal()
     loadData()
-  }, [isOpen, loadData])
+  }
 
-  // Prevenir scroll en el body cuando el panel está abierto
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isOpen])
+  function isOutsideDialog(event) {
+    const { currentTarget: dialog, target, clientX, clientY } = event
+    if ('closedBy' in dialog || target !== dialog) return false
+    const { left, right, top, bottom } = dialog.getBoundingClientRect()
+    return clientX < left || clientX > right || clientY < top || clientY > bottom
+  }
 
   return (
     <>
-      <button 
-        className="sidebar-banner-toggle" 
-        onClick={() => setIsOpen(true)}
+      <button
+        type="button"
+        className="sidebar-banner-toggle"
+        onClick={openDialog}
         aria-label="Abrir Novedades"
+        aria-haspopup="dialog"
+        aria-controls={dialogId}
       >
-        <span>📢</span> Novedades
+        <Megaphone size={17} aria-hidden="true" /> Novedades
       </button>
 
-      <div 
-        className={`sidebar-banner-backdrop ${isOpen ? 'open' : ''}`}
-        onClick={() => setIsOpen(false)}
-        aria-hidden="true"
-      />
-
-      <aside 
-        className={`sidebar-banner ${isOpen ? 'open' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Panel de novedades y eventos"
+      <dialog
+        ref={dialogRef}
+        id={dialogId}
+        className="sidebar-banner"
+        aria-labelledby={`${dialogId}-title`}
+        closedby="any"
+        onPointerDown={(event) => { pressedOutside.current = isOutsideDialog(event) }}
+        onPointerUp={(event) => {
+          if (pressedOutside.current && isOutsideDialog(event)) dialogRef.current.close()
+          pressedOutside.current = false
+        }}
       >
-        <div className="sidebar-banner__header">
-          <h2>Centro de Novedades</h2>
-          <button 
-            className="sidebar-banner__close" 
-            onClick={() => setIsOpen(false)}
-            aria-label="Cerrar panel"
-            title="Cerrar"
-          >
-            &times;
-          </button>
-        </div>
+        <header className="sidebar-banner__header">
+          <h1 id={`${dialogId}-title`}>Centro de novedades</h1>
+          <form method="dialog">
+            <button className="sidebar-banner__close" aria-label="Cerrar panel">
+              <X size={20} aria-hidden="true" />
+            </button>
+          </form>
+        </header>
 
         <div className="sidebar-banner__section">
-          <h3 className="sidebar-banner__section-title">
-            <span>📣</span> Anuncios Generales
-          </h3>
+          <h2 className="sidebar-banner__section-title">
+            <Megaphone size={18} aria-hidden="true" /> Anuncios generales
+          </h2>
           {loading ? (
-            <div className="sidebar-banner__empty">Cargando anuncios...</div>
+            <div className="sidebar-banner__empty" role="status">Cargando anuncios…</div>
           ) : announcements.length === 0 ? (
             <div className="sidebar-banner__empty">No hay anuncios generales en este momento.</div>
           ) : (
             announcements.map((ann, idx) => (
-              <div key={ann.id || idx} className="sidebar-banner__announcement" style={{marginBottom: "1rem"}}>
+              <div key={ann.id || idx} className="sidebar-banner__announcement">
                 <strong>{ann.title}</strong>
                 <div
                   className="sidebar-banner__announcement-copy markdown-content"
-                  style={{ marginTop: '0.35rem' }}
                   dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(ann.content) || '<p></p>' }}
                 />
                 <small className="sidebar-banner__announcement-meta">
@@ -134,15 +134,12 @@ export default function SidebarBanner() {
         </div>
 
         <div className="sidebar-banner__section">
-          <h3 className="sidebar-banner__section-title">
-            <span>📅</span> Próximos Eventos
-          </h3>
+          <h2 className="sidebar-banner__section-title">
+            <CalendarDays size={18} aria-hidden="true" /> Próximos eventos
+          </h2>
           
           {loading ? (
-            <div className="sidebar-banner__empty">
-              <div className="spinner" style={{width: '20px', height: '20px', margin: '0 auto 0.5rem auto'}}></div>
-              Cargando eventos...
-            </div>
+            <div className="sidebar-banner__empty" role="status">Cargando eventos…</div>
           ) : events.length === 0 ? (
             <div className="sidebar-banner__empty">No hay eventos próximos agendados.</div>
           ) : (
@@ -155,7 +152,6 @@ export default function SidebarBanner() {
                       {event.title || 'Evento Institucional'}
                     </div>
                     <div className="sidebar-banner__event-date">
-                      <span>🕒</span>
                       {startDate ? startDate.toLocaleDateString('es-CO', {
                         weekday: 'short',
                         day: '2-digit',
@@ -170,7 +166,7 @@ export default function SidebarBanner() {
             </div>
           )}
         </div>
-      </aside>
+      </dialog>
     </>
   )
 }

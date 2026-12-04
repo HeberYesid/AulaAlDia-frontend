@@ -85,7 +85,7 @@ export default function App() {
         <AppTour />
       </Suspense>
       <div className="app-body">
-        <main id="main-content" className="container">
+        <main id="main-content" className="container" tabIndex={-1}>
           <ContextualTipBanner />
           <TourWelcomeBanner />
           <ErrorBoundary>
