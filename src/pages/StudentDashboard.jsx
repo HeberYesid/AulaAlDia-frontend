@@ -197,7 +197,15 @@ export default function StudentDashboard() {
                     <span className="student-dashboard__icon"><FileText size={18} aria-hidden="true" /></span>
                     <div className="student-dashboard__row-copy">
                       <strong>{result.exercise_name}</strong>
-                      <p className="student-dashboard__meta">{result.subject_name}{result.created_at && <> · <span className="student-dashboard__result-date">{readDashboardDate(result.created_at, currentYear).label}</span></>}</p>
+                      <p className="student-dashboard__meta">
+                        {result.subject_name}
+                        {result.created_at && (
+                          <>
+                            <span className="student-dashboard__result-date-separator" aria-hidden="true"> · </span>
+                            <span className="student-dashboard__result-date">{readDashboardDate(result.created_at, currentYear).label}</span>
+                          </>
+                        )}
+                      </p>
                       {result.comment && <p className="student-dashboard__comment">{result.comment}</p>}
                     </div>
                     <span className={`student-dashboard__grade${hasGrade ? ' student-dashboard__grade--scored' : ''}`}>

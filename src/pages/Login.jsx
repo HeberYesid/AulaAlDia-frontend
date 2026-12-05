@@ -133,10 +133,12 @@ export default function Login() {
     } catch (err) {
       const retryAfterSeconds = Number(err.response?.data?.retry_after || 0)
       const errorMessage = getApiErrorMessage(err, {
-        action: 'iniciar sesion',
-        fallback: 'No se pudo iniciar sesion. Verifica tu correo y contrasena.',
+        action: 'iniciar sesión',
+        fallback: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
       })
-      setError(errorMessage)
+      setError(/^credenciales inv[aá]lidas\.?$/i.test(errorMessage.trim())
+        ? 'Credenciales inválidas. Revisa tu correo y contraseña e inténtalo de nuevo.'
+        : errorMessage)
 
       if (retryAfterSeconds > 0) {
         setRetryAfter(retryAfterSeconds)
@@ -184,7 +186,6 @@ export default function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
-              placeholder="tu@email.com"
               autoComplete="email"
               required
             />
@@ -198,7 +199,6 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
                 autoComplete="current-password"
                 required
               />

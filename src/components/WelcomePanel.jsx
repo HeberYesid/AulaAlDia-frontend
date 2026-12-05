@@ -22,20 +22,21 @@ const NOTIF_TYPE_ICON = {
 
 const DASHBOARD_NOTIFICATIONS_POLL_INTERVAL_MS = 60000
 
-function formatDateTime(isoString) {
+function formatDateTime(isoString, compact) {
   if (!isoString) return null
   const d = new Date(isoString)
   const date = d.toLocaleDateString('es-CO', {
-    weekday: 'long',
+    weekday: compact ? undefined : 'long',
     year: 'numeric',
-    month: 'long',
+    month: compact ? 'short' : 'long',
     day: 'numeric',
   })
   const time = d.toLocaleTimeString('es-CO', {
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: compact ? 'h23' : undefined,
   })
-  return `${date} a las ${time}`
+  return compact ? `${date} · ${time}` : `${date} a las ${time}`
 }
 
 function timeAgo(isoString) {
@@ -98,7 +99,7 @@ export default function WelcomePanel({ compact = false }) {
 
   const firstName = user?.first_name || user?.email?.split('@')[0] || 'Usuario'
   const roleLabel = ROLE_LABEL[user?.role] || user?.role
-  const formattedLastLogin = formatDateTime(lastLoginAt)
+  const formattedLastLogin = formatDateTime(lastLoginAt, compact)
 
   const lastLogin = (
     <div className="welcome-panel__last-login">

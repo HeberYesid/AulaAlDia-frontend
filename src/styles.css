@@ -4466,8 +4466,12 @@ a.welcome-panel__notif-link:hover {
 .sidebar__close-btn:focus-visible,
 .sidebar__logo:focus-visible,
 .sidebar__nav-item:focus-visible {
-  outline: 2px solid var(--ds-color-focus);
+  outline: 2px solid var(--primary-dark);
   outline-offset: 2px;
+}
+
+[data-theme="dark"] :is(.public-navbar__hamburger, .sidebar-hamburger, .sidebar__collapse-btn, .sidebar__close-btn, .sidebar__logo, .sidebar__nav-item):focus-visible {
+  outline-color: var(--ds-color-focus);
 }
 
 .sidebar__logo:focus-visible,
@@ -7283,8 +7287,13 @@ a.welcome-panel__notif-link:hover {
 
 .sidebar-banner-toggle:focus-visible,
 .sidebar-banner :is(button, a):focus-visible {
-  outline: 2px solid var(--ds-color-focus);
+  outline: 2px solid var(--primary-dark);
   outline-offset: 3px;
+}
+
+[data-theme="dark"] .sidebar-banner-toggle:focus-visible,
+[data-theme="dark"] .sidebar-banner :is(button, a):focus-visible {
+  outline-color: var(--ds-color-focus);
 }
 
 .sidebar-banner__header {
@@ -7339,10 +7348,14 @@ a.welcome-panel__notif-link:hover {
   font-size: 0.95rem;
 }
 
-.sidebar-banner__event-date {
-  font-size: 0.8rem;
+.sidebar-banner__event-date,
+.sidebar-banner__announcement-meta {
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   font-weight: 500;
+}
+
+.sidebar-banner__event-date {
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -7385,8 +7398,7 @@ a.welcome-panel__notif-link:hover {
 
 .sidebar-banner__announcement-meta {
   display: block;
-  margin-top: 0.5rem;
-  color: var(--text-secondary);
+  margin-block-start: var(--space-sm);
 }
 
 .sidebar-banner__empty {

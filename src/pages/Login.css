@@ -110,10 +110,6 @@
   border-color: color-mix(in srgb, var(--text-secondary) 66%, var(--bg-primary));
 }
 
-.login-page .form-group input::placeholder {
-  color: var(--text-secondary);
-}
-
 .login-page__password {
   position: relative;
 }
@@ -207,7 +203,7 @@
 .login-page .auth-legal-links {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--space-md);
+  column-gap: var(--space-lg);
   align-items: center;
 }
 
@@ -215,8 +211,9 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
