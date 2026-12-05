@@ -305,7 +305,7 @@ const NAVIGATION_ITEMS = [
   {
     key: 'teacher-evaluations-student',
     to: '/teacher-evaluations',
-    label: 'Eval. Docente',
+    label: 'Evaluación docente',
     contextualTip: 'Evalua a tus docentes por materia activa. Tus respuestas son anonimas y se muestran de forma agregada.',
     icon: GraduationCap,
     section: 'academic',

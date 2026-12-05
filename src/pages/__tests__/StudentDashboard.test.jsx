@@ -51,6 +51,20 @@ describe('StudentDashboard page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Cargando tu panel académico');
   });
 
+  it('shows actionable context for an unavailable dashboard', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    api.get.mockRejectedValue({ response: { status: 503, data: { detail: 'Ha ocurrido un error interno.' } } });
+
+    try {
+      renderComponent();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Tus materias y ejercicios no están disponibles en este momento.');
+      expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeEnabled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   it('renders empty data states correctly', async () => {
     api.get.mockImplementation((url) => {
       if (url.includes('/student-dashboard/')) {

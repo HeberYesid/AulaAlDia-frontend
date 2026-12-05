@@ -153,7 +153,7 @@ export default function WelcomePanel({ compact = false }) {
             )}
           </div>
           <Link to="/notifications" className={compact ? 'student-dashboard__section-link' : 'welcome-panel__see-all'}>
-            Ver todas <ChevronRight size={15} aria-hidden="true" />
+            Ver todas<span className="sr-only"> las notificaciones</span> <ChevronRight size={15} aria-hidden="true" />
           </Link>
         </div>
 

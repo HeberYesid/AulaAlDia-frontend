@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarDays, ChevronRight, CircleCheck, FileText, UsersRound } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, CircleAlert, CircleCheck, FileText, RotateCw, UsersRound } from 'lucide-react'
 import { api } from '../api/axios'
 import WelcomePanel from '../components/WelcomePanel'
 import SidebarBanner from '../components/SidebarBanner'
@@ -44,6 +44,11 @@ export default function StudentDashboard() {
         return
       }
 
+      if (err.response?.status >= 500) {
+        setError('Tus materias y ejercicios no están disponibles en este momento.')
+        return
+      }
+
       setError(getApiErrorMessage(err, {
         action: 'cargar tu panel académico',
         fallback: 'No pudimos cargar tus materias y actividades. Inténtalo en unos minutos.',
@@ -71,10 +76,13 @@ export default function StudentDashboard() {
   if (error || !dashboard) {
     return (
       <div className="student-dashboard">
-        <section className="student-dashboard__state">
-          <h1>No se pudo cargar tu panel</h1>
+        <section className="student-dashboard__state student-dashboard__state--error" aria-labelledby="student-dashboard-error">
+          <CircleAlert size={26} aria-hidden="true" />
+          <h1 id="student-dashboard-error">No se pudo cargar tu panel</h1>
           {error && <p role="alert">{error}</p>}
-          <button type="button" className="btn secondary" onClick={loadDashboard}>Volver a intentar</button>
+          <button type="button" className="btn student-dashboard__retry" onClick={loadDashboard}>
+            <RotateCw size={17} aria-hidden="true" /> Volver a intentar
+          </button>
         </section>
       </div>
     )
@@ -181,7 +189,7 @@ export default function StudentDashboard() {
         <section className="student-dashboard__section" aria-labelledby="student-results">
           <div className="student-dashboard__section-head">
             <h2 id="student-results">Últimos resultados</h2>
-            <Link className="student-dashboard__section-link" to="/my">Ver resultados <ChevronRight size={15} aria-hidden="true" /></Link>
+            <Link className="student-dashboard__section-link" to="/my">Ver todos<span className="sr-only"> los resultados</span> <ChevronRight size={15} aria-hidden="true" /></Link>
           </div>
           {recent_results.length === 0 ? (
             <div className="student-dashboard__empty">
