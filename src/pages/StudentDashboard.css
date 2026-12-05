@@ -388,6 +388,29 @@ a.student-dashboard__row:hover,
   font-weight: 650;
 }
 
+.student-dashboard__exercise-action {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--panel-accent);
+  font-size: var(--font-size-sm);
+  font-weight: 650;
+}
+
+.student-dashboard__exercise--first:hover .student-dashboard__exercise-action { text-decoration: underline; }
+
+@container student-panel (max-width: 24rem) {
+  .student-dashboard__exercise--first .student-dashboard__deadline { grid-column: 1 / -1; }
+
+  .student-dashboard__exercise-action {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-block-start: var(--space-xs);
+  }
+}
+
 .student-dashboard__chevron {
   grid-column: -2;
   grid-row: 1 / span 2;
