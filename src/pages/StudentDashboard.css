@@ -240,10 +240,6 @@
   .student-dashboard .welcome-panel__notifs-title { display: grid; gap: var(--space-xs); }
 
   .student-dashboard .welcome-panel__unread-text { justify-self: start; }
-
-  .student-dashboard__result { grid-template-columns: minmax(0, 1fr) auto; }
-
-  .student-dashboard__result > .student-dashboard__icon { display: none; }
 }
 
 .student-dashboard__count {
@@ -372,6 +368,16 @@ a.student-dashboard__row:hover,
   font-weight: 650;
 }
 
+@container student-panel (max-width: 20rem) {
+  .student-dashboard__result .student-dashboard__icon {
+    inline-size: 1.4rem;
+    block-size: 1.6rem;
+    background: transparent;
+  }
+
+  .student-dashboard__grade { justify-self: end; }
+}
+
 .student-dashboard__comment { margin-block-start: var(--space-xs); }
 
 .student-dashboard__empty,
@@ -451,8 +457,12 @@ a.student-dashboard__row:hover,
 
 .student-dashboard .welcome-panel__notif-item--unread {
   border-inline-start: 0;
-  box-shadow: inset 3px 0 var(--panel-accent);
-  background: color-mix(in srgb, var(--overlay-bg) 55%, var(--panel-paper));
+  box-shadow: none;
+  background: var(--panel-paper);
+}
+
+.student-dashboard .welcome-panel__notif-item--unread .welcome-panel__notif-title {
+  font-weight: 750;
 }
 
 .student-dashboard .welcome-panel__notif-link {

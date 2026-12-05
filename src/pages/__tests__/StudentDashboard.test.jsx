@@ -134,7 +134,7 @@ describe('StudentDashboard page', () => {
     const pendingLink = screen.getByRole('link', { name: /Homework 1/i });
     expect(pendingLink).toHaveAttribute('href', '/subjects/1/exercises/1');
     expect(pendingLink).toHaveTextContent(/1.*nov.*09:00/);
-    expect(pendingLink).toHaveTextContent('Primer plazo');
+    expect(pendingLink).toHaveTextContent('Vence primero');
     expect(screen.getAllByRole('link', { name: /Homework/ })).toEqual([
       pendingLink,
       screen.getByRole('link', { name: /Homework 2/ }),
@@ -154,7 +154,7 @@ describe('StudentDashboard page', () => {
 
     renderComponent();
 
-    expect(await screen.findByRole('link', { name: /Homework/ })).not.toHaveTextContent('Primer plazo');
+    expect(await screen.findByRole('link', { name: /Homework/ })).not.toHaveTextContent('Vence primero');
     expect(screen.getByText(/Se muestran 1 de 11/)).toBeInTheDocument();
   });
 });
