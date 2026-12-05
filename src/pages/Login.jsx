@@ -178,7 +178,7 @@ export default function Login() {
 
         <form onSubmit={onSubmit} className="auth-form">
           <div className="form-group">
-            <label htmlFor="login-email">Correo Electrónico</label>
+            <label htmlFor="login-email">Correo electrónico</label>
             <input
               id="login-email"
               value={email}

@@ -43,6 +43,23 @@
   gap: var(--space-xs) var(--space-md);
 }
 
+@media (max-width: 768px) {
+  .app-body > .container:has(.student-dashboard__header) { padding-block-start: 0; }
+
+  .app:has(.student-dashboard__header) .sidebar-hamburger { position: absolute; inset: 0.75rem auto auto 1rem; }
+
+  .student-dashboard:has(.student-dashboard__header) { margin-block-start: 0; }
+
+  .student-dashboard__masthead {
+    min-block-size: 4.25rem;
+    padding-block: 0.75rem;
+    padding-inline-start: 3.5rem;
+    border-block-end: 1px solid var(--panel-line);
+  }
+
+  .student-dashboard__institution { flex: 1 1 6rem; }
+}
+
 .student-dashboard__institution {
   color: var(--panel-accent);
   font-size: var(--font-size-xs);
@@ -98,6 +115,8 @@
   text-underline-offset: 0.18em;
 }
 
+.student-dashboard .tour-welcome-banner { margin-block: 0; }
+
 .student-dashboard__grid {
   display: grid;
   gap: var(--space-lg);
@@ -115,6 +134,28 @@
 
 .student-dashboard__section--pending {
   border-block-start: 3px solid var(--panel-accent);
+}
+
+.student-dashboard__section--subjects {
+  background: transparent;
+  border-color: transparent;
+}
+
+.student-dashboard__section--subjects .student-dashboard__section-head { min-block-size: 3.75rem; }
+
+.student-dashboard__pending-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.student-dashboard__pending-heading::before {
+  content: '';
+  inline-size: 0.7em;
+  block-size: 1em;
+  flex-shrink: 0;
+  background: var(--panel-accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
 }
 
 .student-dashboard__section-head {
@@ -135,7 +176,7 @@
   gap: 0.25rem;
   min-block-size: 2.75rem;
   color: var(--panel-accent);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: 650;
   text-decoration: none;
 }
@@ -187,9 +228,8 @@ a.student-dashboard__row:hover,
   color: var(--text-secondary);
 }
 
-.student-dashboard__exercise .student-dashboard__icon {
-  background: var(--overlay-bg);
-  color: var(--panel-accent);
+.student-dashboard__exercise {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .student-dashboard__row-copy { min-inline-size: 0; }
@@ -211,16 +251,19 @@ a.student-dashboard__row:hover,
 
 .student-dashboard__meta:empty { display: none; }
 
+.student-dashboard__result-date { white-space: nowrap; }
+
 .student-dashboard__deadline {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 2;
   margin-block-start: 0.375rem;
   font-variant-numeric: tabular-nums;
 }
 
-.student-dashboard__deadline > span {
-  font-weight: 650;
-  color: var(--panel-accent);
+.student-dashboard__deadline--dated {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
 }
 
 .student-dashboard__chevron {
@@ -260,10 +303,14 @@ a.student-dashboard__row:hover,
   display: flex;
   gap: var(--space-sm);
   align-items: center;
-  min-block-size: 4.5rem;
+  min-block-size: 6rem;
 }
 
 .student-dashboard__empty svg { flex-shrink: 0; }
+
+.student-dashboard__empty strong { color: var(--text-primary); }
+
+.student-dashboard__empty p { font-size: var(--font-size-sm); }
 
 .student-dashboard__state {
   display: grid;
@@ -279,9 +326,13 @@ a.student-dashboard__row:hover,
 
 .student-dashboard .welcome-panel__notif-icon { color: var(--panel-accent); }
 
-.student-dashboard .welcome-panel__unread-badge {
+.student-dashboard .welcome-panel__unread-text {
   background: var(--overlay-bg);
   color: var(--panel-accent);
+  font-size: var(--font-size-xs);
+  font-weight: 650;
+  padding: 0.125rem 0.45rem;
+  border-radius: var(--radius-sm);
 }
 
 .student-dashboard .welcome-panel__notif-item {
@@ -329,17 +380,15 @@ a.student-dashboard__row:hover,
   }
 
   .student-dashboard__exercise {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   .student-dashboard__deadline {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
     margin: 0;
     text-align: end;
   }
-
-  .student-dashboard__deadline > span { display: block; }
 
   .student-dashboard__row { padding-block: 0.8rem; }
 }

@@ -72,7 +72,7 @@ describe('StudentDashboard page', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Mis materias' })).toBeInTheDocument();
       expect(screen.getByText('No estás inscrito en ninguna materia')).toBeInTheDocument();
-      expect(screen.getByText('¡No tienes ejercicios pendientes!')).toBeInTheDocument();
+      expect(screen.getByText('Estás al día')).toBeInTheDocument();
       expect(screen.getByText('No tienes resultados aún')).toBeInTheDocument();
     });
   });
@@ -87,7 +87,9 @@ describe('StudentDashboard page', () => {
               { subject_id: 1, subject_name: 'Math', total_absences: 2, unjustified_absences: 1 }
             ],
             pending_exercises: [
-              { id: 1, name: 'Homework 1', subject_id: 1, subject_name: 'Math', subject_code: 'M1', deadline: '2023-11-01' }
+              { id: 2, name: 'Homework 2', subject_id: 1, subject_name: 'Math', subject_code: 'M1', deadline: '17/11/2023 13:00' },
+              { id: 3, name: 'Homework 3', subject_id: 1, subject_name: 'Math', subject_code: 'M1', deadline: null },
+              { id: 1, name: 'Homework 1', subject_id: 1, subject_name: 'Math', subject_code: 'M1', deadline: '01/11/2023 09:00' }
             ],
             recent_results: [
               { id: 1, exercise_name: 'Quiz 1', status: 'SCORE', score: 4.5, subject_name: 'Math', created_at: '2023-10-15' }
@@ -111,5 +113,11 @@ describe('StudentDashboard page', () => {
 
     const pendingLink = screen.getByRole('link', { name: /Homework 1/i });
     expect(pendingLink).toHaveAttribute('href', '/subjects/1/exercises/1');
+    expect(pendingLink).toHaveTextContent(/1.*nov.*09:00/);
+    expect(screen.getAllByRole('link', { name: /Homework/ })).toEqual([
+      pendingLink,
+      screen.getByRole('link', { name: /Homework 2/ }),
+      screen.getByRole('link', { name: /Homework 3/ }),
+    ]);
   });
 });

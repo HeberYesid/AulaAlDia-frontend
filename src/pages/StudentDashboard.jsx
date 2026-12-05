@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, CalendarDays, ChevronRight, CircleCheck, ClipboardList, FileText, UsersRound } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, CircleCheck, FileText, UsersRound } from 'lucide-react'
 import { api } from '../api/axios'
 import WelcomePanel from '../components/WelcomePanel'
 import SidebarBanner from '../components/SidebarBanner'
+import TourWelcomeBanner from '../components/TourWelcomeBanner'
 import { useAuth } from '../state/AuthContext'
 import { getApiErrorMessage } from '../utils/apiErrorMessage'
+import { readDashboardDate } from '../utils/dashboardDate'
 import './StudentDashboard.css'
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -81,6 +83,11 @@ export default function StudentDashboard() {
   const { summary, subjects_progress, pending_exercises, recent_results } = dashboard
   const firstName = user?.first_name || user?.email?.split('@')[0]
   const totalPending = summary?.total_pending ?? pending_exercises.length
+  const today = new Date()
+  const currentYear = today.getFullYear()
+  const pendingByDate = pending_exercises
+    .map((exercise) => ({ exercise, date: readDashboardDate(exercise.deadline, currentYear) }))
+    .sort((first, second) => first.date.order - second.date.order)
 
   return (
     <div className="student-dashboard">
@@ -91,10 +98,11 @@ export default function StudentDashboard() {
         </div>
         <div className="student-dashboard__heading">
           <h1>{firstName ? `Hola, ${firstName}.` : 'Panel académico'}</h1>
-          <p className="student-dashboard__today"><CalendarDays size={17} aria-hidden="true" />{dateFormat.format(new Date())}</p>
+          <p className="student-dashboard__today"><CalendarDays size={17} aria-hidden="true" />{dateFormat.format(today)}</p>
         </div>
       </header>
 
+      <TourWelcomeBanner />
       {showTutorNotice && (
         <aside className="student-dashboard__notice" aria-label="Acudiente">
           <UsersRound size={18} aria-hidden="true" />
@@ -103,25 +111,27 @@ export default function StudentDashboard() {
       )}
 
       <div className="student-dashboard__grid">
-        <section className="student-dashboard__section student-dashboard__section--pending" aria-labelledby="student-pending">
+        <section className={`student-dashboard__section${pendingByDate.length ? ' student-dashboard__section--pending' : ''}`} aria-labelledby="student-pending">
           <div className="student-dashboard__section-head">
-            <h2 id="student-pending">Ejercicios pendientes</h2>
-            <span className="student-dashboard__count" aria-label={`${totalPending} en total`}>{totalPending}</span>
+            <h2 id="student-pending" className="student-dashboard__pending-heading">Ejercicios pendientes</h2>
+            {totalPending > 0 && <span className="student-dashboard__count" aria-label={`${totalPending} en total`}>{totalPending}</span>}
           </div>
-          {pending_exercises.length === 0 ? (
-            <p className="student-dashboard__empty"><CircleCheck size={18} aria-hidden="true" /> ¡No tienes ejercicios pendientes!</p>
+          {pendingByDate.length === 0 ? (
+            <div className="student-dashboard__empty">
+              <CircleCheck size={20} aria-hidden="true" />
+              <div><strong>Estás al día</strong><p>No tienes ejercicios pendientes.</p></div>
+            </div>
           ) : (
             <ul className="student-dashboard__list">
-              {pending_exercises.map((exercise) => (
+              {pendingByDate.map(({ exercise, date }) => (
                 <li key={exercise.id}>
                   <Link className="student-dashboard__row student-dashboard__exercise" to={`/subjects/${exercise.subject_id}/exercises/${exercise.id}`}>
-                    <span className="student-dashboard__icon"><ClipboardList size={18} aria-hidden="true" /></span>
                     <span className="student-dashboard__row-copy">
                       <strong>{exercise.name}</strong>
                       <span className="student-dashboard__meta">{exercise.subject_name}{exercise.subject_code && ` · ${exercise.subject_code}`}</span>
                     </span>
-                    <span className="student-dashboard__deadline">
-                      {exercise.deadline ? <><span>Entrega</span> {exercise.deadline}</> : 'Sin fecha límite'}
+                    <span className={`student-dashboard__deadline${exercise.deadline ? ' student-dashboard__deadline--dated' : ''}`}>
+                      {exercise.deadline ? <><span className="sr-only">Entrega: </span>{date.label}</> : 'Sin fecha límite'}
                     </span>
                     <ChevronRight className="student-dashboard__chevron" size={17} aria-hidden="true" />
                   </Link>
@@ -134,13 +144,16 @@ export default function StudentDashboard() {
           )}
         </section>
 
-        <section className="student-dashboard__section" aria-labelledby="student-subjects">
+        <section className="student-dashboard__section student-dashboard__section--subjects" aria-labelledby="student-subjects">
           <div className="student-dashboard__section-head">
             <h2 id="student-subjects">Mis materias</h2>
-            <Link className="student-dashboard__section-link" to="/my-subjects">Ver materias <ArrowUpRight size={15} aria-hidden="true" /></Link>
+            <Link className="student-dashboard__section-link" to="/my-subjects">Ver materias <ChevronRight size={15} aria-hidden="true" /></Link>
           </div>
           {subjects_progress.length === 0 ? (
-            <p className="student-dashboard__empty"><BookOpen size={18} aria-hidden="true" /> No estás inscrito en ninguna materia</p>
+            <div className="student-dashboard__empty">
+              <BookOpen size={20} aria-hidden="true" />
+              <div><strong>No estás inscrito en ninguna materia</strong><p>Las materias aparecerán aquí cuando te inscriban.</p></div>
+            </div>
           ) : (
             <ul className="student-dashboard__list">
               {subjects_progress.map((subject) => (
@@ -168,10 +181,13 @@ export default function StudentDashboard() {
         <section className="student-dashboard__section" aria-labelledby="student-results">
           <div className="student-dashboard__section-head">
             <h2 id="student-results">Últimos resultados</h2>
-            <Link className="student-dashboard__section-link" to="/my">Ver resultados <ArrowUpRight size={15} aria-hidden="true" /></Link>
+            <Link className="student-dashboard__section-link" to="/my">Ver resultados <ChevronRight size={15} aria-hidden="true" /></Link>
           </div>
           {recent_results.length === 0 ? (
-            <p className="student-dashboard__empty"><FileText size={18} aria-hidden="true" /> No tienes resultados aún</p>
+            <div className="student-dashboard__empty">
+              <FileText size={20} aria-hidden="true" />
+              <div><strong>No tienes resultados aún</strong><p>Aquí verás tus entregas y calificaciones más recientes.</p></div>
+            </div>
           ) : (
             <ul className="student-dashboard__list">
               {recent_results.map((result) => {
@@ -181,7 +197,7 @@ export default function StudentDashboard() {
                     <span className="student-dashboard__icon"><FileText size={18} aria-hidden="true" /></span>
                     <div className="student-dashboard__row-copy">
                       <strong>{result.exercise_name}</strong>
-                      <p className="student-dashboard__meta">{result.subject_name}{result.created_at && ` · ${result.created_at}`}</p>
+                      <p className="student-dashboard__meta">{result.subject_name}{result.created_at && <> · <span className="student-dashboard__result-date">{readDashboardDate(result.created_at, currentYear).label}</span></>}</p>
                       {result.comment && <p className="student-dashboard__comment">{result.comment}</p>}
                     </div>
                     <span className={`student-dashboard__grade${hasGrade ? ' student-dashboard__grade--scored' : ''}`}>

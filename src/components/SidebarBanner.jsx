@@ -3,6 +3,7 @@ import { CalendarDays, Megaphone, X } from 'lucide-react'
 import { api } from '../api/axios'
 import { renderSafeMarkdown } from '../utils/markdown'
 import { unwrapListData } from '../utils/pagination'
+import { formatDashboardDate } from '../utils/dashboardDate'
 
 function toDate(value) {
   if (!value) return null
@@ -118,18 +119,19 @@ export default function SidebarBanner() {
           ) : announcements.length === 0 ? (
             <div className="sidebar-banner__empty">No hay anuncios generales en este momento.</div>
           ) : (
-            announcements.map((ann, idx) => (
-              <div key={ann.id || idx} className="sidebar-banner__announcement">
-                <strong>{ann.title}</strong>
-                <div
-                  className="sidebar-banner__announcement-copy markdown-content"
-                  dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(ann.content) || '<p></p>' }}
-                />
-                <small className="sidebar-banner__announcement-meta">
-                  {new Date(ann.created_at).toLocaleDateString('es-CO')}
-                </small>
-              </div>
-            ))
+            announcements.map((announcement, idx) => {
+              const createdAt = toDate(announcement.created_at)
+              return (
+                <div key={announcement.id || idx} className="sidebar-banner__announcement">
+                  <strong>{announcement.title}</strong>
+                  <div
+                    className="sidebar-banner__announcement-copy markdown-content"
+                    dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(announcement.content) || '<p></p>' }}
+                  />
+                  {createdAt && <time className="sidebar-banner__announcement-meta" dateTime={createdAt.toISOString()}>{formatDashboardDate(createdAt)}</time>}
+                </div>
+              )
+            })
           )}
         </div>
 
@@ -152,13 +154,7 @@ export default function SidebarBanner() {
                       {event.title || 'Evento Institucional'}
                     </div>
                     <div className="sidebar-banner__event-date">
-                      {startDate ? startDate.toLocaleDateString('es-CO', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      }) : 'Fecha por definir'}
+                      {startDate ? <time dateTime={startDate.toISOString()}>{formatDashboardDate(startDate, true)}</time> : 'Fecha por definir'}
                     </div>
                   </div>
                 )

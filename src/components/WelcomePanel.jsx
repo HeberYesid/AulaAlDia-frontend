@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, BookOpenCheck, ChartNoAxesColumnIncreasing, ClipboardList, Clock, MapPin, MessageSquare, CheckCircle2 } from 'lucide-react'
+import { ChevronRight, Bell, BookOpenCheck, ChartNoAxesColumnIncreasing, ClipboardList, Clock, MapPin, MessageSquare, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../state/AuthContext'
 import { listCourseNotifications } from '../api/notifications'
 
@@ -146,11 +146,13 @@ export default function WelcomePanel({ compact = false }) {
           <div className="welcome-panel__notifs-title">
             <h2 id="dashboard-notifications">Notificaciones</h2>
             {unreadCount > 0 && (
-              <span className="welcome-panel__unread-badge" aria-label={`${unreadCount} sin leer`}>{unreadCount}</span>
+              <span className={compact ? 'welcome-panel__unread-text' : 'welcome-panel__unread-badge'}>
+                {unreadCount}{compact ? ' sin leer' : <span className="sr-only"> sin leer</span>}
+              </span>
             )}
           </div>
           <Link to="/notifications" className={compact ? 'student-dashboard__section-link' : 'welcome-panel__see-all'}>
-            Ver todas <ArrowUpRight size={15} aria-hidden="true" />
+            Ver todas <ChevronRight size={15} aria-hidden="true" />
           </Link>
         </div>
 

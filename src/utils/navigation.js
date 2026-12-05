@@ -290,7 +290,7 @@ const NAVIGATION_ITEMS = [
   {
     key: 'my-subjects',
     to: '/my-subjects',
-    label: 'Mis Materias',
+    label: 'Mis materias',
     contextualTip: 'Entra a cada materia para revisar contenidos, ejercicios y hacer seguimiento detallado de tu progreso.',
     icon: Bookmark,
     section: 'academic',
