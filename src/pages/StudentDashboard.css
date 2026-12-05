@@ -211,12 +211,25 @@
   gap: var(--space-sm);
 }
 
-.student-dashboard__pending-heading::before {
-  content: '';
-  inline-size: 0.7em;
-  block-size: 1em;
+.student-dashboard__pending-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  inline-size: 1.3em;
+  block-size: 1.3em;
+  border-radius: var(--radius-md);
   background: var(--panel-accent);
+  color: var(--panel-paper);
+}
+
+.student-dashboard__pending-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0 0.12em auto auto;
+  inline-size: 0.26em;
+  block-size: 0.58em;
+  background: var(--panel-paper);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
 }
 
@@ -251,8 +264,6 @@
   .student-dashboard__section-head { column-gap: var(--space-sm); }
 
   .student-dashboard .welcome-panel__notifs-title { display: grid; gap: var(--space-xs); }
-
-  .student-dashboard .welcome-panel__notifs-title h2 { font-size: var(--font-size-base); }
 
   .student-dashboard .welcome-panel__unread-text { justify-self: start; }
 
@@ -507,7 +518,7 @@ a.student-dashboard__row:hover,
   .student-dashboard .welcome-panel__notif-link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    row-gap: var(--space-xs);
+    row-gap: 0.125rem;
     padding-block: var(--space-sm);
   }
 

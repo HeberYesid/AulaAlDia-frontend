@@ -135,7 +135,10 @@ export default function StudentDashboard() {
       <div className="student-dashboard__grid">
         <section className={`student-dashboard__section${pendingByDate.length ? ' student-dashboard__section--pending' : ''}`} aria-labelledby="student-pending">
           <div className="student-dashboard__section-head">
-            <h2 ref={pendingHeading} id="student-pending" className="student-dashboard__pending-heading" tabIndex={-1}>Ejercicios pendientes</h2>
+            <h2 ref={pendingHeading} id="student-pending" className="student-dashboard__pending-heading" tabIndex={-1}>
+              <span className="student-dashboard__pending-mark" aria-hidden="true"><BookOpen size={21} /></span>
+              Ejercicios pendientes
+            </h2>
             {totalPending > 0 && <span className="student-dashboard__count" aria-label={`${totalPending} en total`}>{totalPending}</span>}
           </div>
           {pendingByDate.length === 0 ? (

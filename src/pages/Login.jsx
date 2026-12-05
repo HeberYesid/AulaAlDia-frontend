@@ -163,7 +163,7 @@ export default function Login() {
           <p className="login-page__headline">El día a día en el aula.</p>
           <p className="login-page__description">Consulta tus materias, entregas y calificaciones en el espacio de tu colegio.</p>
         </div>
-        <svg className="login-page__illustration" viewBox="0 0 432 234" aria-hidden="true" focusable="false">
+        <svg className="login-page__illustration" viewBox="0 30 432 204" aria-hidden="true" focusable="false">
           <path d="M13 210h406M43 221h346" stroke="currentColor" opacity=".36" />
           <path d="M216 194c-37-27-100-35-173-15V56c73-20 136-12 173 15 37-27 100-35 173-15v123c-73-20-136-12-173 15Z" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M216 194V71M43 64l-16 5v124c71-19 138-16 181 8h16c43-24 110-27 181-8V69l-16-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
