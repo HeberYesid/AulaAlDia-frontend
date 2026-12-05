@@ -233,7 +233,7 @@
 }
 
 .student-dashboard__section--subjects .student-dashboard__section-head h2 {
-  font: 400 var(--font-size-xl)/1.2 'DM Serif Display', Georgia, serif;
+  font: 400 var(--font-size-lg)/1.25 'DM Serif Display', Georgia, serif;
 }
 
 .student-dashboard__section-head .student-dashboard__pending-heading {
@@ -446,6 +446,7 @@ a.student-dashboard__row:hover,
 .student-dashboard__state--error h1 {
   font: 400 var(--font-size-2xl)/1.15 'DM Serif Display', Georgia, serif;
   color: var(--text-primary);
+  text-wrap: balance;
 }
 
 .student-dashboard .student-dashboard__retry {
