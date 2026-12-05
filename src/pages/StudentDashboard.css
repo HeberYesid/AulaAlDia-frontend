@@ -49,6 +49,8 @@
 
 .student-dashboard__masthead { grid-area: masthead; }
 
+.student-dashboard__header--status { padding-block-end: var(--space-md); }
+
 @media (max-width: 768px) {
   .app-body > .container:has(.student-dashboard__header) { padding-block-start: 0; }
 
@@ -67,6 +69,12 @@
     padding-block: 0.75rem;
     padding-inline-start: 3.5rem;
     border-block-end: 1px solid var(--panel-line);
+  }
+
+  .student-dashboard__header--status {
+    grid-template-areas: 'masthead';
+    padding-block-end: 0;
+    border: 0;
   }
 
   .student-dashboard__institution { flex: 1 1 6rem; }
@@ -323,6 +331,13 @@ a.student-dashboard__row:hover,
   font-weight: 700;
   color: var(--text-primary);
   font-size: var(--font-size-sm);
+}
+
+.student-dashboard__first-deadline {
+  margin-inline-end: var(--space-sm);
+  color: var(--panel-accent);
+  font-size: var(--font-size-xs);
+  font-weight: 650;
 }
 
 .student-dashboard__chevron {

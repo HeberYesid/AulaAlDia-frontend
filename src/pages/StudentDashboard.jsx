@@ -62,9 +62,17 @@ export default function StudentDashboard() {
     loadDashboard()
   }, [loadDashboard, user])
 
+  const masthead = (
+    <div className="student-dashboard__masthead">
+      <p className="student-dashboard__institution">{activeTenantBranding?.displayName || 'AulaAlDía'}</p>
+      <SidebarBanner />
+    </div>
+  )
+
   if (loading) {
     return (
       <div className="student-dashboard">
+        <header className="student-dashboard__header student-dashboard__header--status">{masthead}</header>
         <div className="student-dashboard__state loading" role="status">
           <span className="spinner" aria-hidden="true" />
           <span>Cargando tu panel académico…</span>
@@ -76,6 +84,7 @@ export default function StudentDashboard() {
   if (error || !dashboard) {
     return (
       <div className="student-dashboard">
+        <header className="student-dashboard__header student-dashboard__header--status">{masthead}</header>
         <section className="student-dashboard__state student-dashboard__state--error" aria-labelledby="student-dashboard-error">
           <CircleAlert size={26} aria-hidden="true" />
           <h1 id="student-dashboard-error">No se pudo cargar tu panel</h1>
@@ -96,14 +105,17 @@ export default function StudentDashboard() {
   const pendingByDate = pending_exercises
     .map((exercise) => ({ exercise, date: readDashboardDate(exercise.deadline, currentYear) }))
     .sort((first, second) => first.date.order - second.date.order)
+  const firstPending = pendingByDate[0]
+  // El servidor entrega hasta diez ejercicios; un plazo omitido podría ser anterior.
+  const canIdentifyFirstDeadline = totalPending === pendingByDate.length
+    && Number.isFinite(firstPending?.date.order)
+    && pendingByDate.every(({ exercise, date }) => !exercise.deadline || Number.isFinite(date.order))
+  const firstDeadlineId = canIdentifyFirstDeadline ? firstPending.exercise.id : null
 
   return (
     <div className="student-dashboard">
       <header className="student-dashboard__header">
-        <div className="student-dashboard__masthead">
-          <p className="student-dashboard__institution">{activeTenantBranding?.displayName || 'AulaAlDía'}</p>
-          <SidebarBanner />
-        </div>
+        {masthead}
         <div className="student-dashboard__heading">
           <h1>{firstName ? `Hola, ${firstName}.` : 'Panel académico'}</h1>
           <p className="student-dashboard__today"><CalendarDays size={17} aria-hidden="true" />{dateFormat.format(today)}</p>
@@ -139,6 +151,7 @@ export default function StudentDashboard() {
                       <span className="student-dashboard__meta">{exercise.subject_name}{exercise.subject_code && ` · ${exercise.subject_code}`}</span>
                     </span>
                     <span className={`student-dashboard__deadline${exercise.deadline ? ' student-dashboard__deadline--dated' : ''}`}>
+                      {exercise.id === firstDeadlineId && <span className="student-dashboard__first-deadline">Primer plazo</span>}
                       {exercise.deadline ? <><span className="sr-only">Entrega: </span>{date.label}</> : 'Sin fecha límite'}
                     </span>
                     <ChevronRight className="student-dashboard__chevron" size={17} aria-hidden="true" />

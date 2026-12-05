@@ -37,6 +37,7 @@ describe('StudentDashboard page', () => {
     vi.clearAllMocks();
     useAuth.mockReturnValue({
       user: { id: 1, first_name: 'Test', role: 'STUDENT' },
+      activeTenantBranding: { displayName: 'Colegio Senderos' },
       logout: vi.fn(),
       lastLoginAt: null,
       lastLoginIp: null
@@ -53,12 +54,15 @@ describe('StudentDashboard page', () => {
 
   it('shows actionable context for an unavailable dashboard', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    api.get.mockRejectedValue({ response: { status: 503, data: { detail: 'Ha ocurrido un error interno.' } } });
+    api.get.mockImplementation((url) => url.includes('/student-dashboard/')
+      ? Promise.reject({ response: { status: 503, data: { detail: 'Ha ocurrido un error interno.' } } })
+      : Promise.resolve({ data: [] }));
 
     try {
       renderComponent();
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Tus materias y ejercicios no están disponibles en este momento.');
+      expect(screen.getByText('Colegio Senderos')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeEnabled();
     } finally {
       error.mockRestore();
@@ -128,10 +132,27 @@ describe('StudentDashboard page', () => {
     const pendingLink = screen.getByRole('link', { name: /Homework 1/i });
     expect(pendingLink).toHaveAttribute('href', '/subjects/1/exercises/1');
     expect(pendingLink).toHaveTextContent(/1.*nov.*09:00/);
+    expect(pendingLink).toHaveTextContent('Primer plazo');
     expect(screen.getAllByRole('link', { name: /Homework/ })).toEqual([
       pendingLink,
       screen.getByRole('link', { name: /Homework 2/ }),
       screen.getByRole('link', { name: /Homework 3/ }),
     ]);
+  });
+
+  it('does not announce a first deadline when the dashboard omits exercises', async () => {
+    api.get.mockImplementation((url) => Promise.resolve({
+      data: url.includes('/student-dashboard/') ? {
+        summary: { total_pending: 11 },
+        subjects_progress: [],
+        pending_exercises: [{ id: 1, name: 'Homework', subject_id: 1, deadline: '01/11/2023 09:00' }],
+        recent_results: [],
+      } : [],
+    }));
+
+    renderComponent();
+
+    expect(await screen.findByRole('link', { name: /Homework/ })).not.toHaveTextContent('Primer plazo');
+    expect(screen.getByText(/Se muestran 1 de 11/)).toBeInTheDocument();
   });
 });
