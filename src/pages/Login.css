@@ -271,6 +271,25 @@
     grid-template-rows: auto 1fr;
   }
 
+  .login-page__cover {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    padding-inline: max(var(--space-lg), 1.25rem);
+  }
+
+  .login-page__intro { display: block; }
+
+  .login-page__headline {
+    max-inline-size: 11ch;
+    font: 400 var(--font-size-xl)/1 'DM Serif Display', Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  .login-page__description { display: none; }
+
   .login-page__content {
     align-content: start;
     padding-block-start: clamp(2.5rem, 8svh, 5rem);

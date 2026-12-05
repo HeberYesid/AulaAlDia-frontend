@@ -658,6 +658,11 @@ body.sidebar-collapsed .app-body {
   transition: opacity var(--transition-normal);
 }
 
+.sidebar__nav .sidebar__nav-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Collapsed sidebar — center icons */
 @media (min-width: 769px) {
   .sidebar--collapsed .sidebar__nav-item {
