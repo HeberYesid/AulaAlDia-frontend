@@ -477,6 +477,13 @@ a.student-dashboard__row:hover,
 
 .student-dashboard .welcome-panel__notif-time { color: var(--text-secondary); }
 
+.student-dashboard .welcome-panel__notif-new {
+  display: block;
+  color: var(--panel-accent);
+  font-weight: 650;
+  margin-block-end: var(--space-xs);
+}
+
 .student-dashboard .welcome-panel__notifs-empty { padding: var(--space-md); }
 
 .student-dashboard .welcome-panel__last-login {

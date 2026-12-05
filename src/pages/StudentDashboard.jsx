@@ -93,7 +93,7 @@ export default function StudentDashboard() {
           <button type="button" className="btn student-dashboard__retry" onClick={loadDashboard}>
             <RotateCw size={17} aria-hidden="true" /> Volver a intentar
           </button>
-          <Link className="student-dashboard__section-link" to="/my-subjects">Buscar ejercicios en Mis materias <ChevronRight size={15} aria-hidden="true" /></Link>
+          <Link className="student-dashboard__section-link" to="/my-subjects">Ir a Mis materias <ChevronRight size={15} aria-hidden="true" /></Link>
         </section>
       </div>
     )

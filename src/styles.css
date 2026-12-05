@@ -7314,6 +7314,10 @@ a.welcome-panel__notif-link:hover {
   font: 400 var(--font-size-2xl)/1.1 'DM Serif Display', Georgia, serif;
 }
 
+@media (max-width: 22rem) {
+  .sidebar-banner__header h1 { font-size: var(--font-size-xl); }
+}
+
 .sidebar-banner__close {
   display: grid;
   place-items: center;

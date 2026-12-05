@@ -179,7 +179,10 @@ export default function WelcomePanel({ compact = false }) {
                         <span className="welcome-panel__notif-msg">{notification.message}</span>
                       )}
                     </div>
-                    <span className="welcome-panel__notif-time">{timeAgo(notification.created_at)}</span>
+                    <span className="welcome-panel__notif-time">
+                      {compact && !notification.is_read && <span className="welcome-panel__notif-new" aria-hidden="true">Sin leer</span>}
+                      {timeAgo(notification.created_at)}
+                    </span>
                   </Row>
                 </li>
               )
