@@ -7372,7 +7372,6 @@ a.welcome-panel__notif-link:hover {
   .sidebar-banner--school .sidebar-banner__exercises {
     align-self: stretch;
     justify-content: space-between;
-    margin-block-start: auto;
     border-block-start: 1px solid var(--border-primary);
   }
 }

@@ -309,3 +309,7 @@
     padding-inline: max(var(--space-lg), 1.25rem);
   }
 }
+
+@media (max-width: 22rem) {
+  .login-page__content { padding-block-start: var(--space-xl); }
+}
