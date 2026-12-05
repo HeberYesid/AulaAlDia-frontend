@@ -106,6 +106,10 @@
   .student-dashboard__masthead .sidebar-banner-toggle svg { flex-shrink: 0; }
 }
 
+@media (max-width: 22rem) {
+  .student-dashboard__masthead .sidebar-banner-toggle__scope { display: none; }
+}
+
 .student-dashboard__institution {
   color: var(--panel-accent);
   font-size: var(--font-size-xs);
@@ -226,6 +230,10 @@
   font-size: var(--font-size-lg);
   font-weight: 700;
   line-height: 1.35;
+}
+
+.student-dashboard__section--subjects .student-dashboard__section-head h2 {
+  font: 400 var(--font-size-xl)/1.2 'DM Serif Display', Georgia, serif;
 }
 
 .student-dashboard__section-head .student-dashboard__pending-heading {

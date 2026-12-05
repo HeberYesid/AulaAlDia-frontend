@@ -87,13 +87,13 @@ export default function SidebarBanner({ onSeeExercises, schoolNotices = false })
         aria-controls={dialogId}
       >
         <Megaphone size={17} aria-hidden="true" />
-        <span>{schoolNotices ? 'Avisos escolares' : 'Novedades'}</span>
+        <span>{schoolNotices ? <>Avisos<span className="sidebar-banner-toggle__scope"> escolares</span></> : 'Novedades'}</span>
       </button>
 
       <dialog
         ref={dialogRef}
         id={dialogId}
-        className="sidebar-banner"
+        className={`sidebar-banner${schoolNotices ? ' sidebar-banner--school' : ''}`}
         aria-labelledby={`${dialogId}-title`}
         closedby="any"
         onPointerDown={(event) => { pressedOutside.current = isOutsideDialog(event) }}

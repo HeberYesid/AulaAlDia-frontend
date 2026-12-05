@@ -7319,6 +7319,16 @@ a.welcome-panel__notif-link:hover {
   font: 400 var(--font-size-2xl)/1.1 'DM Serif Display', Georgia, serif;
 }
 
+.sidebar-banner--school .sidebar-banner__header {
+  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg)) 0;
+  padding: var(--space-lg);
+  background: var(--ds-color-badge-bg);
+}
+
+[data-theme="dark"] .sidebar-banner--school .sidebar-banner__header {
+  background: color-mix(in srgb, var(--ds-color-accent) 14%, var(--bg-card));
+}
+
 @media (max-width: 22rem) {
   .sidebar-banner__header h1 { font-size: var(--font-size-xl); }
 }
