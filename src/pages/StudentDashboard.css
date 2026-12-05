@@ -261,6 +261,16 @@
   .student-dashboard .welcome-panel__notifs-title h2 { font-size: var(--font-size-base); }
 
   .student-dashboard .welcome-panel__unread-text { justify-self: start; }
+
+  .student-dashboard .welcome-panel__notifs-title:has(.welcome-panel__unread-text) + .student-dashboard__section-link {
+    align-items: flex-start;
+    align-self: flex-start;
+    padding-block-start: 0.125rem;
+  }
+
+  .student-dashboard .welcome-panel__notifs-title + .student-dashboard__section-link svg {
+    margin-block-start: 0.125rem;
+  }
 }
 
 .student-dashboard__count {
@@ -503,6 +513,8 @@ a.student-dashboard__row:hover,
   .student-dashboard .welcome-panel__notif-link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-xs);
+    padding-block: var(--space-sm);
   }
 
   .student-dashboard .welcome-panel__notif-time {
@@ -510,7 +522,7 @@ a.student-dashboard__row:hover,
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--space-sm);
-    margin-block-start: var(--space-xs);
+    margin-block-start: 0;
     font-size: 0.8125rem;
   }
 

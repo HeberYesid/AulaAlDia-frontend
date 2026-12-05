@@ -191,7 +191,7 @@ export default function Login() {
             />
           </div>
 
-          <div className="form-group">
+          <div className="form-group login-page__password-group">
             <label htmlFor="login-password">Contraseña</label>
             <div className="login-page__password">
               <input
@@ -210,9 +210,6 @@ export default function Login() {
                 {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
               </button>
             </div>
-            <Link to="/forgot-password" className="login-page__recovery">
-              ¿Olvidaste tu contraseña?
-            </Link>
           </div>
 
           <div className="auth-feedback">
@@ -239,6 +236,10 @@ export default function Login() {
               </div>
             )}
           </div>
+
+          <Link to="/forgot-password" className="login-page__recovery">
+            ¿Olvidaste tu contraseña?
+          </Link>
 
           {!isLockedOut ? (
             <button

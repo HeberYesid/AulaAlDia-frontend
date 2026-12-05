@@ -104,6 +104,8 @@
   margin-block-end: var(--space-md);
 }
 
+.login-page .auth-form > .login-page__password-group { margin-block-end: 0; }
+
 .login-page .form-group input {
   min-block-size: 3.125rem;
   background: var(--bg-primary);
@@ -136,9 +138,11 @@
 .login-page__password button:hover { background: var(--bg-hover); }
 
 .login-page__recovery {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  inline-size: fit-content;
   min-block-size: 2.75rem;
+  margin-block-end: var(--space-md);
   font-size: var(--font-size-sm);
 }
 
@@ -160,7 +164,7 @@
 
 .login-page .auth-feedback:empty { display: none; }
 
-.login-page .auth-feedback { margin-block: 0 var(--space-md); }
+.login-page .auth-feedback { margin-block: var(--space-sm) 0; }
 
 .login-page .auth-feedback .alert {
   position: static;

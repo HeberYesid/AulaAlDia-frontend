@@ -7331,6 +7331,10 @@ a.welcome-panel__notif-link:hover {
 
 @media (max-width: 22rem) {
   .sidebar-banner__header h1 { font-size: var(--font-size-xl); }
+
+  .sidebar-banner--school .sidebar-banner__header h1 {
+    font-size: clamp(var(--font-size-xl), 8vw, var(--font-size-2xl));
+  }
 }
 
 .sidebar-banner__close {
@@ -7363,6 +7367,15 @@ a.welcome-panel__notif-link:hover {
 [data-theme="dark"] .sidebar-banner__exercises { color: var(--ds-color-on-dark); }
 
 .sidebar-banner__exercises:hover { text-decoration: underline; }
+
+@media (max-width: 28rem) {
+  .sidebar-banner--school .sidebar-banner__exercises {
+    align-self: stretch;
+    justify-content: space-between;
+    margin-block-start: auto;
+    border-block-start: 1px solid var(--border-primary);
+  }
+}
 
 .sidebar-banner__section-title {
   font-size: 1.1rem;

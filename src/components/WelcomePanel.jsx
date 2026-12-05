@@ -28,8 +28,8 @@ function formatDateTime(isoString, compact) {
   const date = d.toLocaleDateString('es-CO', {
     weekday: compact ? undefined : 'long',
     year: 'numeric',
-    month: compact ? 'short' : 'long',
-    day: 'numeric',
+    month: compact ? '2-digit' : 'long',
+    day: compact ? '2-digit' : 'numeric',
   })
   const time = d.toLocaleTimeString('es-CO', {
     hour: '2-digit',
