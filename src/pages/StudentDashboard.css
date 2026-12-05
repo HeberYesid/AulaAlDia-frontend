@@ -110,7 +110,7 @@
 }
 
 .student-dashboard__heading h1 {
-  font: 400 clamp(2.5rem, 2.15rem + 2vw, 4rem)/1.02 'DM Serif Display', Georgia, serif;
+  font: 400 clamp(2.5rem, 2.15rem + 2vw, 3.5rem)/1.02 'DM Serif Display', Georgia, serif;
   letter-spacing: -0.035em;
 }
 
@@ -292,6 +292,11 @@ a.student-dashboard__row:hover,
   padding-inline-start: calc(var(--space-md) + 1.15rem);
 }
 
+.student-dashboard__exercise--first {
+  background: color-mix(in srgb, var(--overlay-bg) 55%, var(--panel-paper));
+  box-shadow: inset 3px 0 var(--panel-accent);
+}
+
 .student-dashboard__row-copy { min-inline-size: 0; }
 
 .student-dashboard__row-copy strong {
@@ -336,7 +341,7 @@ a.student-dashboard__row:hover,
 .student-dashboard__first-deadline {
   margin-inline-end: var(--space-sm);
   color: var(--panel-accent);
-  font-size: var(--font-size-xs);
+  font-size: 0.8125rem;
   font-weight: 650;
 }
 

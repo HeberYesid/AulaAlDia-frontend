@@ -145,7 +145,7 @@ export default function StudentDashboard() {
             <ul className="student-dashboard__list">
               {pendingByDate.map(({ exercise, date }) => (
                 <li key={exercise.id}>
-                  <Link className="student-dashboard__row student-dashboard__exercise" to={`/subjects/${exercise.subject_id}/exercises/${exercise.id}`}>
+                  <Link className={`student-dashboard__row student-dashboard__exercise${exercise.id === firstDeadlineId ? ' student-dashboard__exercise--first' : ''}`} to={`/subjects/${exercise.subject_id}/exercises/${exercise.id}`}>
                     <span className="student-dashboard__row-copy">
                       <strong>{exercise.name}</strong>
                       <span className="student-dashboard__meta">{exercise.subject_name}{exercise.subject_code && ` · ${exercise.subject_code}`}</span>
@@ -173,7 +173,7 @@ export default function StudentDashboard() {
           {subjects_progress.length === 0 ? (
             <div className="student-dashboard__empty">
               <BookOpen size={20} aria-hidden="true" />
-              <div><strong>No estás inscrito en ninguna materia</strong><p>Las materias aparecerán aquí cuando te inscriban.</p></div>
+              <div><strong>Aún no tienes materias</strong><p>Las verás aquí cuando tu colegio te inscriba.</p></div>
             </div>
           ) : (
             <ul className="student-dashboard__list">

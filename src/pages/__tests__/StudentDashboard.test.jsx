@@ -89,7 +89,7 @@ describe('StudentDashboard page', () => {
     
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Mis materias' })).toBeInTheDocument();
-      expect(screen.getByText('No estás inscrito en ninguna materia')).toBeInTheDocument();
+      expect(screen.getByText('Aún no tienes materias')).toBeInTheDocument();
       expect(screen.getByText('Estás al día')).toBeInTheDocument();
       expect(screen.getByText('No tienes resultados aún')).toBeInTheDocument();
     });

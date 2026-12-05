@@ -160,6 +160,8 @@
 
 .login-page .auth-feedback:empty { display: none; }
 
+.login-page .auth-feedback { margin-block: 0 var(--space-md); }
+
 .login-page .auth-feedback .alert {
   position: static;
   width: auto;

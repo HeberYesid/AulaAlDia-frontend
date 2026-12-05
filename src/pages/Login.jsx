@@ -215,27 +215,6 @@ export default function Login() {
             </Link>
           </div>
 
-          {!isLockedOut ? (
-            <button
-              className="btn auth-btn login-page__submit"
-              type="submit"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <>
-                  <div className="spinner" aria-hidden="true"></div>
-                  Iniciando sesión...
-                </>
-              ) : (
-                <>Entrar <ArrowRight size={18} aria-hidden="true" /></>
-              )}
-            </button>
-          ) : (
-            <div className="alert warning auth-lockout" role="status" aria-live="polite">
-              Podrás intentar de nuevo en {formatRetryAfter(retryAfter)}.
-            </div>
-          )}
-
           <div className="auth-feedback">
             {message && (
               <div className="alert success" role="status" aria-live="polite">
@@ -260,6 +239,27 @@ export default function Login() {
               </div>
             )}
           </div>
+
+          {!isLockedOut ? (
+            <button
+              className="btn auth-btn login-page__submit"
+              type="submit"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <div className="spinner" aria-hidden="true"></div>
+                  Iniciando sesión...
+                </>
+              ) : (
+                <>Entrar <ArrowRight size={18} aria-hidden="true" /></>
+              )}
+            </button>
+          ) : (
+            <div className="alert warning auth-lockout" role="status" aria-live="polite">
+              Podrás intentar de nuevo en {formatRetryAfter(retryAfter)}.
+            </div>
+          )}
         </form>
 
         {isGoogleSignInEnabled && (
