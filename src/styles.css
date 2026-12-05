@@ -665,6 +665,11 @@ body.sidebar-collapsed .app-body {
 
 /* Collapsed sidebar — center icons */
 @media (min-width: 769px) {
+  .sidebar:not(.sidebar--collapsed) .sidebar__nav .sidebar__nav-item {
+    gap: var(--space-sm);
+    padding-inline-end: var(--space-sm);
+  }
+
   .sidebar--collapsed .sidebar__nav-item {
     justify-content: center;
     padding: var(--space-sm);

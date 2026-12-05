@@ -368,7 +368,7 @@ a.student-dashboard__row:hover,
   max-inline-size: 8rem;
   padding: 0.2rem 0.5rem;
   border-radius: var(--radius-sm);
-  background: var(--bg-secondary);
+  background: var(--bg-tertiary);
   color: var(--text-secondary);
   font-size: var(--font-size-xs);
   text-align: center;
