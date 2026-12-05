@@ -160,8 +160,8 @@ export default function StudentDashboard() {
                       {exercise.id === firstDeadlineId && (
                         <>
                           <span className="student-dashboard__first-deadline">Vence primero</span>
-                          <span className="student-dashboard__exercise-action" aria-hidden="true">
-                            Ver ejercicio <ChevronRight size={17} />
+                          <span className="student-dashboard__exercise-action">
+                            Ver ejercicio <ChevronRight size={17} aria-hidden="true" />
                           </span>
                         </>
                       )}

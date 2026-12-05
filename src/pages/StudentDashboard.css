@@ -395,8 +395,8 @@ a.student-dashboard__row:hover,
   gap: var(--space-xs);
   padding: 0.2rem 0.45rem;
   border-radius: var(--radius-sm);
-  background: var(--overlay-bg);
-  color: var(--panel-accent);
+  background: var(--panel-accent);
+  color: var(--panel-paper);
   font-size: var(--font-size-sm);
   font-weight: 650;
 }
@@ -427,13 +427,18 @@ a.student-dashboard__row:hover,
 }
 
 @container student-panel (max-width: 20rem) {
+  .student-dashboard__meta { font-size: var(--font-size-sm); }
+
   .student-dashboard__result .student-dashboard__icon {
     inline-size: 1.4rem;
     block-size: 1.6rem;
     background: transparent;
   }
 
-  .student-dashboard__grade { justify-self: end; }
+  .student-dashboard__grade {
+    justify-self: end;
+    font-size: 0.8125rem;
+  }
 }
 
 .student-dashboard__comment { margin-block-start: var(--space-xs); }
