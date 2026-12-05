@@ -14,7 +14,7 @@ test('conserva la sesión y la institución después de dos recargas', async ({ 
 
   await page.goto('/subjects');
   await expect(page).toHaveURL('/login');
-  await page.getByLabel('Correo Electrónico').fill(a.email);
+  await page.getByLabel('Correo electrónico').fill(a.email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL('/subjects');

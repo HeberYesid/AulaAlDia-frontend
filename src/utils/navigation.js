@@ -30,31 +30,31 @@ import { USER_ROLES } from './constants'
 
 export const NAVIGATION_SECTIONS = [
   { id: 'general', label: 'General' },
-  { id: 'administration', label: 'Administracion' },
-  { id: 'academic', label: 'Academico' },
-  { id: 'communication', label: 'Comunicacion' },
+  { id: 'administration', label: 'Administración' },
+  { id: 'academic', label: 'Académico' },
+  { id: 'communication', label: 'Comunicación' },
 ]
 
 const NAVIGATION_ITEMS = [
   {
     key: 'dashboard',
     to: '/',
-    label: 'Dashboard',
-    contextualTip: 'Tu panel de actividad diaria: revisa el resumen, detecta alertas y accede rapido a los modulos que mas usas.',
+    label: 'Inicio',
+    contextualTip: 'Consulta aquí tus actividades y avisos del colegio.',
     icon: Home,
     section: 'general',
     roles: [USER_ROLES.TEACHER, USER_ROLES.STUDENT, USER_ROLES.TUTOR],
     tourId: 'nav-dashboard',
     onboarding: {
-      internalTarget: '.welcome-panel',
+      internalTarget: '.student-dashboard__header, .welcome-panel',
       internalDescription: 'Aquí comienza el flujo diario: revisa el resumen, detecta alertas y decide a qué módulo entrar primero.',
     },
   },
   {
     key: 'admin-dashboard',
     to: '/admin/dashboard',
-    label: 'Dashboard',
-    contextualTip: 'Panel de control con indicadores operativos para priorizar incidencias, seguimiento academico y configuracion.',
+    label: 'Inicio',
+    contextualTip: 'Consulta indicadores, incidencias y ajustes académicos del colegio.',
     icon: Gauge,
     section: 'general',
     roles: [USER_ROLES.ADMIN],
@@ -290,7 +290,7 @@ const NAVIGATION_ITEMS = [
   {
     key: 'my-subjects',
     to: '/my-subjects',
-    label: 'Mis Materias',
+    label: 'Mis materias',
     contextualTip: 'Entra a cada materia para revisar contenidos, ejercicios y hacer seguimiento detallado de tu progreso.',
     icon: Bookmark,
     section: 'academic',
@@ -305,7 +305,7 @@ const NAVIGATION_ITEMS = [
   {
     key: 'teacher-evaluations-student',
     to: '/teacher-evaluations',
-    label: 'Eval. Docente',
+    label: 'Evaluación docente',
     contextualTip: 'Evalua a tus docentes por materia activa. Tus respuestas son anonimas y se muestran de forma agregada.',
     icon: GraduationCap,
     section: 'academic',

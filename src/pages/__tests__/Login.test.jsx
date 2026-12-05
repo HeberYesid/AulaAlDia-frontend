@@ -70,8 +70,11 @@ describe('Login Component', () => {
   it('renders login form', () => {
     renderLogin()
     
-    expect(screen.getByPlaceholderText(/tu@email\.com/i)).toBeInTheDocument()
-    expect(screen.getByPlaceholderText(/••••••••/i)).toBeInTheDocument()
+    for (const label of ['Correo electrónico', 'Contraseña']) {
+      const input = screen.getByLabelText(label, { exact: true })
+      expect(input).toHaveValue('')
+      expect(input).not.toHaveAttribute('placeholder')
+    }
     expect(screen.getByRole('button', { name: /entrar/i })).toBeInTheDocument()
   })
 
@@ -83,7 +86,7 @@ describe('Login Component', () => {
     await user.click(submitButton)
     
     // HTML5 validation should prevent submission
-    const emailInput = screen.getByPlaceholderText(/tu@email\.com/i)
+    const emailInput = screen.getByLabelText('Correo electrónico')
     expect(emailInput).toBeRequired()
   })
 
@@ -91,8 +94,8 @@ describe('Login Component', () => {
     const user = userEvent.setup()
     renderLogin()
     
-    const emailInput = screen.getByPlaceholderText(/tu@email\.com/i)
-    const passwordInput = screen.getByPlaceholderText(/••••••••/i)
+    const emailInput = screen.getByLabelText('Correo electrónico')
+    const passwordInput = screen.getByLabelText('Contraseña', { exact: true })
     
     await user.type(emailInput, 'test@example.com')
     await user.type(passwordInput, 'password123')
@@ -105,7 +108,7 @@ describe('Login Component', () => {
     const user = userEvent.setup()
     const mockLogin = vi.fn().mockRejectedValueOnce({
       response: {
-        data: { detail: 'Credenciales inválidas' }
+        data: { detail: 'Credenciales inválidas.' }
       }
     })
     useAuth.mockReturnValue({
@@ -115,16 +118,13 @@ describe('Login Component', () => {
     })
     renderLogin()
     
-    await user.type(screen.getByPlaceholderText(/tu@email\.com/i), 'wrong@example.com')
-    await user.type(screen.getByPlaceholderText(/••••••••/i), 'wrongpass123')
+    await user.type(screen.getByLabelText('Correo electrónico'), 'wrong@example.com')
+    await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'wrongpass123')
     
     const submitButton = screen.getByRole('button', { name: /entrar/i })
     await user.click(submitButton)
     
-    await waitFor(() => {
-      const errorText = screen.queryByText(/credenciales/i) || screen.queryByText(/error/i)
-      expect(errorText).toBeInTheDocument()
-    }, { timeout: 3000 })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Revisa tu correo y contraseña e inténtalo de nuevo.')
   })
 
   it('submits the form when pressing Enter in the password field', async () => {
@@ -138,8 +138,8 @@ describe('Login Component', () => {
 
     renderLogin()
 
-    await user.type(screen.getByPlaceholderText(/tu@email\.com/i), 'test@example.com')
-    await user.type(screen.getByPlaceholderText(/••••••••/i), 'password123{enter}')
+    await user.type(screen.getByLabelText('Correo electrónico'), 'test@example.com')
+    await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'password123{enter}')
 
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'password123')
@@ -165,15 +165,15 @@ describe('Login Component', () => {
 
     renderLogin()
 
-    await user.type(screen.getByPlaceholderText(/tu@email\.com/i), 'test@example.com')
-    await user.type(screen.getByPlaceholderText(/••••••••/i), 'password123')
+    await user.type(screen.getByLabelText('Correo electrónico'), 'test@example.com')
+    await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'password123')
     await user.click(screen.getByRole('button', { name: /entrar/i }))
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /entrar/i })).not.toBeInTheDocument()
     })
 
-    await user.type(screen.getByPlaceholderText(/••••••••/i), '{enter}')
+    await user.type(screen.getByLabelText('Contraseña', { exact: true }), '{enter}')
     expect(mockLogin).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/podras intentar de nuevo en 1s\.|podrás intentar de nuevo en 1s\./i)).toBeInTheDocument()
 

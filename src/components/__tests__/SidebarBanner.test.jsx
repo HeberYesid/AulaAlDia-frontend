@@ -48,6 +48,9 @@ describe('SidebarBanner', () => {
 
     const user = userEvent.setup()
     render(<SidebarBanner />)
+    // JSDOM does not implement the dialog top layer. Browser checks cover focus and dismissal.
+    const dialog = document.querySelector('dialog')
+    dialog.showModal = () => dialog.setAttribute('open', '')
 
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledTimes(2)
