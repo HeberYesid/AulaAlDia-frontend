@@ -82,12 +82,12 @@ export default function SidebarBanner({ onSeeExercises, schoolNotices = false })
         type="button"
         className="sidebar-banner-toggle"
         onClick={openDialog}
-        aria-label={schoolNotices ? 'Abrir avisos del colegio' : 'Abrir Novedades'}
+        aria-label={schoolNotices ? 'Abrir avisos escolares' : 'Abrir Novedades'}
         aria-haspopup="dialog"
         aria-controls={dialogId}
       >
         <Megaphone size={17} aria-hidden="true" />
-        <span>{schoolNotices ? 'Avisos del colegio' : 'Novedades'}</span>
+        <span>{schoolNotices ? 'Avisos escolares' : 'Novedades'}</span>
       </button>
 
       <dialog
@@ -103,7 +103,7 @@ export default function SidebarBanner({ onSeeExercises, schoolNotices = false })
         }}
       >
         <header className="sidebar-banner__header">
-          <h1 id={`${dialogId}-title`}>{schoolNotices ? 'Avisos del colegio' : 'Centro de novedades'}</h1>
+          <h1 id={`${dialogId}-title`}>{schoolNotices ? 'Avisos escolares' : 'Centro de novedades'}</h1>
           <form method="dialog">
             <button className="sidebar-banner__close" aria-label="Cerrar panel">
               <X size={20} aria-hidden="true" />

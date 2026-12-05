@@ -220,6 +220,13 @@
   text-underline-offset: 0.2em;
 }
 
+@media (max-width: 22rem) {
+  .login-page .auth-legal-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .login-page :is(a, button):focus-visible {
   outline: 2px solid var(--login-accent);
   outline-offset: 3px;

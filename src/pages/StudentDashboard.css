@@ -90,8 +90,12 @@
 }
 
 @media (max-width: 24rem) {
-  .student-dashboard__masthead { column-gap: var(--space-sm); }
-  .student-dashboard__institution { flex-basis: 5rem; }
+  .student-dashboard__masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-sm);
+  }
+
   .student-dashboard__masthead .sidebar-banner-toggle {
     max-inline-size: 8.5rem;
     padding-inline: var(--space-sm);
@@ -245,6 +249,8 @@
   .student-dashboard__section-head { column-gap: var(--space-sm); }
 
   .student-dashboard .welcome-panel__notifs-title { display: grid; gap: var(--space-xs); }
+
+  .student-dashboard .welcome-panel__notifs-title h2 { font-size: var(--font-size-base); }
 
   .student-dashboard .welcome-panel__unread-text { justify-self: start; }
 }
@@ -483,6 +489,24 @@ a.student-dashboard__row:hover,
 .student-dashboard :is(.welcome-panel__notif-title, .welcome-panel__notif-msg) { white-space: normal; }
 
 .student-dashboard .welcome-panel__notif-time { color: var(--text-secondary); }
+
+@container student-panel (max-width: 20rem) {
+  .student-dashboard .welcome-panel__notif-link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .student-dashboard .welcome-panel__notif-time {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-sm);
+    margin-block-start: var(--space-xs);
+    font-size: 0.8125rem;
+  }
+
+  .student-dashboard .welcome-panel__notif-time .welcome-panel__notif-new { margin-block-end: 0; }
+}
 
 .student-dashboard .welcome-panel__notif-new {
   display: block;
