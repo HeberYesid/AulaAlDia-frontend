@@ -375,12 +375,14 @@ a.student-dashboard__row:hover,
 }
 
 .student-dashboard__exercise--first .student-dashboard__deadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
   font-size: var(--font-size-base);
 }
 
 .student-dashboard__first-deadline {
-  display: inline-block;
-  margin-inline-start: var(--space-sm);
   color: var(--panel-accent);
   font-size: 0.8125rem;
   font-weight: 650;
