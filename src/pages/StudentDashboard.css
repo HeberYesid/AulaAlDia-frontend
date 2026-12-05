@@ -430,12 +430,24 @@ a.student-dashboard__row:hover,
   .student-dashboard__meta { font-size: var(--font-size-sm); }
 
   .student-dashboard__result .student-dashboard__icon {
+    grid-row: 1 / span 2;
     inline-size: 1.4rem;
     block-size: 1.6rem;
     background: transparent;
   }
 
+  .student-dashboard__result .student-dashboard__row-copy { display: contents; }
+
+  .student-dashboard__result strong,
+  .student-dashboard__result :is(.student-dashboard__meta, .student-dashboard__comment) {
+    grid-column: 2;
+  }
+
+  .student-dashboard__result :is(strong, .student-dashboard__comment) { grid-column-end: -1; }
+
   .student-dashboard__grade {
+    grid-column: 3;
+    grid-row: 2;
     justify-self: end;
     font-size: 0.8125rem;
   }
