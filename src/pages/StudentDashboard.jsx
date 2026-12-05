@@ -157,13 +157,16 @@ export default function StudentDashboard() {
                     </span>
                     <span className={`student-dashboard__deadline${exercise.deadline ? ' student-dashboard__deadline--dated' : ''}`}>
                       <span>{exercise.deadline ? <><span className="sr-only">Entrega: </span>{date.label}</> : 'Sin fecha límite'}</span>
-                      {exercise.id === firstDeadlineId && <span className="student-dashboard__first-deadline">Vence primero</span>}
+                      {exercise.id === firstDeadlineId && (
+                        <>
+                          <span className="student-dashboard__first-deadline">Vence primero</span>
+                          <span className="student-dashboard__exercise-action" aria-hidden="true">
+                            Ver ejercicio <ChevronRight size={17} />
+                          </span>
+                        </>
+                      )}
                     </span>
-                    {exercise.id === firstDeadlineId ? (
-                      <span className="student-dashboard__exercise-action" aria-hidden="true">
-                        Ver ejercicio <ChevronRight size={17} />
-                      </span>
-                    ) : (
+                    {exercise.id !== firstDeadlineId && (
                       <ChevronRight className="student-dashboard__chevron" size={17} aria-hidden="true" />
                     )}
                   </Link>
