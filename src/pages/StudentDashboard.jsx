@@ -46,7 +46,7 @@ export default function StudentDashboard() {
       }
 
       if (err.response?.status >= 500) {
-        setError('Tus materias y ejercicios no están disponibles en este momento.')
+        setError('No pudimos mostrar tus materias y ejercicios aquí. También puedes consultarlos en Mis materias.')
         return
       }
 

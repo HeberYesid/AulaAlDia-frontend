@@ -171,7 +171,7 @@ export default function SidebarBanner({ onSeeExercises, schoolNotices = false })
             dialogRef.current.close()
             onSeeExercises()
           }}>
-            Ver ejercicios pendientes <ChevronRight size={16} aria-hidden="true" />
+            Volver a mis ejercicios <ChevronRight size={16} aria-hidden="true" />
           </button>
         )}
       </dialog>

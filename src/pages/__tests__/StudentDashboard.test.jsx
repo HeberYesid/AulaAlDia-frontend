@@ -61,7 +61,7 @@ describe('StudentDashboard page', () => {
     try {
       renderComponent();
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Tus materias y ejercicios no están disponibles en este momento.');
+      expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos mostrar tus materias y ejercicios aquí.');
       expect(screen.getByText('Colegio Senderos')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeEnabled();
       expect(screen.getByRole('link', { name: 'Ir a Mis materias' })).toHaveAttribute('href', '/my-subjects');
