@@ -92,7 +92,14 @@
 @media (max-width: 24rem) {
   .student-dashboard__masthead { column-gap: var(--space-sm); }
   .student-dashboard__institution { flex-basis: 5rem; }
-  .student-dashboard__masthead .sidebar-banner-toggle { padding-inline: var(--space-sm); }
+  .student-dashboard__masthead .sidebar-banner-toggle {
+    max-inline-size: 8.5rem;
+    padding-inline: var(--space-sm);
+    text-align: start;
+    line-height: 1.2;
+  }
+
+  .student-dashboard__masthead .sidebar-banner-toggle svg { flex-shrink: 0; }
 }
 
 .student-dashboard__institution {

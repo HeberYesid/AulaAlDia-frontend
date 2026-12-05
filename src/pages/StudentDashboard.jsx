@@ -66,7 +66,7 @@ export default function StudentDashboard() {
   const masthead = (
     <div className="student-dashboard__masthead">
       <p className="student-dashboard__institution">{activeTenantBranding?.displayName || 'AulaAlDía'}</p>
-      <SidebarBanner onSeeExercises={!loading && !error && dashboard ? () => pendingHeading.current.focus() : undefined} />
+      <SidebarBanner schoolNotices onSeeExercises={!loading && !error && dashboard ? () => pendingHeading.current.focus() : undefined} />
     </div>
   )
 
@@ -167,39 +167,7 @@ export default function StudentDashboard() {
           )}
         </section>
 
-        <section className="student-dashboard__section student-dashboard__section--subjects" aria-labelledby="student-subjects">
-          <div className="student-dashboard__section-head">
-            <h2 id="student-subjects">Mis materias</h2>
-            <Link className="student-dashboard__section-link" to="/my-subjects">Ver materias <ChevronRight size={15} aria-hidden="true" /></Link>
-          </div>
-          {subjects_progress.length === 0 ? (
-            <div className="student-dashboard__empty">
-              <BookOpen size={20} aria-hidden="true" />
-              <div><strong>Aún no tienes materias</strong><p>Las verás aquí cuando tu colegio te inscriba.</p></div>
-            </div>
-          ) : (
-            <ul className="student-dashboard__list">
-              {subjects_progress.map((subject) => (
-                <li key={subject.subject_id}>
-                  <Link className="student-dashboard__row" to={`/subjects/${subject.subject_id}`}>
-                    <span className="student-dashboard__icon"><BookOpen size={18} aria-hidden="true" /></span>
-                    <span className="student-dashboard__row-copy">
-                      <strong>{subject.subject_name}</strong>
-                      <span className="student-dashboard__meta">
-                        {subject.subject_code}
-                        {subject.subject_code && subject.total_absences > 0 ? ' · ' : ''}
-                        {subject.total_absences > 0 && (
-                          <>{subject.total_absences} {subject.total_absences === 1 ? 'falta' : 'faltas'}{subject.unjustified_absences > 0 && ` (${subject.unjustified_absences} sin justificar)`}</>
-                        )}
-                      </span>
-                    </span>
-                    <ChevronRight className="student-dashboard__chevron" size={17} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <WelcomePanel compact />
 
         <section className="student-dashboard__section" aria-labelledby="student-results">
           <div className="student-dashboard__section-head">
@@ -242,7 +210,40 @@ export default function StudentDashboard() {
             </ul>
           )}
         </section>
-        <WelcomePanel compact />
+
+        <section className="student-dashboard__section student-dashboard__section--subjects" aria-labelledby="student-subjects">
+          <div className="student-dashboard__section-head">
+            <h2 id="student-subjects">Mis materias</h2>
+            <Link className="student-dashboard__section-link" to="/my-subjects">Ver materias <ChevronRight size={15} aria-hidden="true" /></Link>
+          </div>
+          {subjects_progress.length === 0 ? (
+            <div className="student-dashboard__empty">
+              <BookOpen size={20} aria-hidden="true" />
+              <div><strong>Aún no tienes materias</strong><p>Las verás aquí cuando tu colegio te inscriba.</p></div>
+            </div>
+          ) : (
+            <ul className="student-dashboard__list">
+              {subjects_progress.map((subject) => (
+                <li key={subject.subject_id}>
+                  <Link className="student-dashboard__row" to={`/subjects/${subject.subject_id}`}>
+                    <span className="student-dashboard__icon"><BookOpen size={18} aria-hidden="true" /></span>
+                    <span className="student-dashboard__row-copy">
+                      <strong>{subject.subject_name}</strong>
+                      <span className="student-dashboard__meta">
+                        {subject.subject_code}
+                        {subject.subject_code && subject.total_absences > 0 ? ' · ' : ''}
+                        {subject.total_absences > 0 && (
+                          <>{subject.total_absences} {subject.total_absences === 1 ? 'falta' : 'faltas'}{subject.unjustified_absences > 0 && ` (${subject.unjustified_absences} sin justificar)`}</>
+                        )}
+                      </span>
+                    </span>
+                    <ChevronRight className="student-dashboard__chevron" size={17} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   )
