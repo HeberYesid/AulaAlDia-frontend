@@ -240,6 +240,10 @@
   .student-dashboard .welcome-panel__notifs-title { display: grid; gap: var(--space-xs); }
 
   .student-dashboard .welcome-panel__unread-text { justify-self: start; }
+
+  .student-dashboard__result { grid-template-columns: minmax(0, 1fr) auto; }
+
+  .student-dashboard__result > .student-dashboard__icon { display: none; }
 }
 
 .student-dashboard__count {
@@ -472,6 +476,8 @@ a.student-dashboard__row:hover,
   border-end-start-radius: var(--radius-lg);
   border-end-end-radius: var(--radius-lg);
 }
+
+.student-dashboard .welcome-panel__last-login strong { display: inline-block; }
 
 @container student-panel (min-width: 52rem) {
   .student-dashboard__grid {

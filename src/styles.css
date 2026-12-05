@@ -7328,6 +7328,23 @@ a.welcome-panel__notif-link:hover {
 
 .sidebar-banner__close:hover { background: var(--bg-hover); color: var(--text-primary); }
 
+.sidebar-banner__exercises {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--primary-dark);
+  font: 650 var(--font-size-sm) var(--font-body);
+  cursor: pointer;
+}
+
+[data-theme="dark"] .sidebar-banner__exercises { color: var(--ds-color-on-dark); }
+
+.sidebar-banner__exercises:hover { text-decoration: underline; }
+
 .sidebar-banner__section-title {
   font-size: 1.1rem;
   font-weight: 600;
@@ -7374,7 +7391,7 @@ a.welcome-panel__notif-link:hover {
   border: 1px solid var(--border-primary);
 }
 
-.sidebar-banner__announcement p {
+.sidebar-banner__announcement-copy p {
   font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.5;

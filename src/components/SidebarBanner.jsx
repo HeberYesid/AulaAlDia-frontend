@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { CalendarDays, Megaphone, X } from 'lucide-react'
+import { CalendarDays, ChevronRight, Megaphone, X } from 'lucide-react'
 import { api } from '../api/axios'
 import { renderSafeMarkdown } from '../utils/markdown'
 import { unwrapListData } from '../utils/pagination'
@@ -12,7 +12,7 @@ function toDate(value) {
   return parsed
 }
 
-export default function SidebarBanner() {
+export default function SidebarBanner({ onSeeExercises }) {
   const [events, setEvents] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [loading, setLoading] = useState(false)
@@ -128,7 +128,9 @@ export default function SidebarBanner() {
                     className="sidebar-banner__announcement-copy markdown-content"
                     dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(announcement.content) || '<p></p>' }}
                   />
-                  {createdAt && <time className="sidebar-banner__announcement-meta" dateTime={createdAt.toISOString()}>{formatDashboardDate(createdAt)}</time>}
+                  {createdAt && (
+                    <p className="sidebar-banner__announcement-meta">Publicado el <time dateTime={createdAt.toISOString()}>{formatDashboardDate(createdAt)}</time></p>
+                  )}
                 </div>
               )
             })
@@ -162,6 +164,15 @@ export default function SidebarBanner() {
             </div>
           )}
         </div>
+
+        {onSeeExercises && (
+          <button className="sidebar-banner__exercises" type="button" onClick={() => {
+            dialogRef.current.close()
+            onSeeExercises()
+          }}>
+            Ver ejercicios pendientes <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        )}
       </dialog>
     </>
   )

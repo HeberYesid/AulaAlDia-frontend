@@ -64,6 +64,7 @@ describe('StudentDashboard page', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Tus materias y ejercicios no están disponibles en este momento.');
       expect(screen.getByText('Colegio Senderos')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Volver a intentar' })).toBeEnabled();
+      expect(screen.getByRole('link', { name: 'Buscar ejercicios en Mis materias' })).toHaveAttribute('href', '/my-subjects');
     } finally {
       error.mockRestore();
     }
@@ -92,6 +93,7 @@ describe('StudentDashboard page', () => {
       expect(screen.getByText('Aún no tienes materias')).toBeInTheDocument();
       expect(screen.getByText('Estás al día')).toBeInTheDocument();
       expect(screen.getByText('No tienes resultados aún')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Ver todos los resultados' })).not.toBeInTheDocument();
     });
   });
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BookOpen, CalendarDays, ChevronRight, CircleAlert, CircleCheck, FileText, RotateCw, UsersRound } from 'lucide-react'
 import { api } from '../api/axios'
@@ -17,6 +17,7 @@ export default function StudentDashboard() {
   const [dashboard, setDashboard] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const pendingHeading = useRef(null)
   const navigate = useNavigate()
   const { user, logout, activeTenantBranding } = useAuth()
   const showTutorNotice = user?.role === 'STUDENT' && !user.tutor_email
@@ -65,7 +66,7 @@ export default function StudentDashboard() {
   const masthead = (
     <div className="student-dashboard__masthead">
       <p className="student-dashboard__institution">{activeTenantBranding?.displayName || 'AulaAlDía'}</p>
-      <SidebarBanner />
+      <SidebarBanner onSeeExercises={!loading && !error && dashboard ? () => pendingHeading.current.focus() : undefined} />
     </div>
   )
 
@@ -92,6 +93,7 @@ export default function StudentDashboard() {
           <button type="button" className="btn student-dashboard__retry" onClick={loadDashboard}>
             <RotateCw size={17} aria-hidden="true" /> Volver a intentar
           </button>
+          <Link className="student-dashboard__section-link" to="/my-subjects">Buscar ejercicios en Mis materias <ChevronRight size={15} aria-hidden="true" /></Link>
         </section>
       </div>
     )
@@ -133,7 +135,7 @@ export default function StudentDashboard() {
       <div className="student-dashboard__grid">
         <section className={`student-dashboard__section${pendingByDate.length ? ' student-dashboard__section--pending' : ''}`} aria-labelledby="student-pending">
           <div className="student-dashboard__section-head">
-            <h2 id="student-pending" className="student-dashboard__pending-heading">Ejercicios pendientes</h2>
+            <h2 ref={pendingHeading} id="student-pending" className="student-dashboard__pending-heading" tabIndex={-1}>Ejercicios pendientes</h2>
             {totalPending > 0 && <span className="student-dashboard__count" aria-label={`${totalPending} en total`}>{totalPending}</span>}
           </div>
           {pendingByDate.length === 0 ? (
@@ -202,7 +204,9 @@ export default function StudentDashboard() {
         <section className="student-dashboard__section" aria-labelledby="student-results">
           <div className="student-dashboard__section-head">
             <h2 id="student-results">Últimos resultados</h2>
-            <Link className="student-dashboard__section-link" to="/my">Ver todos<span className="sr-only"> los resultados</span> <ChevronRight size={15} aria-hidden="true" /></Link>
+            {recent_results.length > 0 && (
+              <Link className="student-dashboard__section-link" to="/my">Ver todos<span className="sr-only"> los resultados</span> <ChevronRight size={15} aria-hidden="true" /></Link>
+            )}
           </div>
           {recent_results.length === 0 ? (
             <div className="student-dashboard__empty">
