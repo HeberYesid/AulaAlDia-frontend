@@ -233,7 +233,9 @@ export default function StudentDashboard() {
                       {result.comment && <p className="student-dashboard__comment">{result.comment}</p>}
                     </div>
                     <span className={`student-dashboard__grade${hasGrade ? ' student-dashboard__grade--scored' : ''}`}>
-                      {hasGrade ? `Nota ${gradeFormat.format(result.score)}` : result.status === 'SUBMITTED' ? 'Entregado' : 'Pendiente'}
+                      {hasGrade ? `Nota ${gradeFormat.format(result.score)}` : result.status === 'SUBMITTED'
+                        ? <>Entregado <span className="student-dashboard__grade-note">Sin calificar</span></>
+                        : 'Pendiente'}
                     </span>
                   </li>
                 )

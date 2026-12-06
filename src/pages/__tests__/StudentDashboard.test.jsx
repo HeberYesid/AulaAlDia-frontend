@@ -112,7 +112,8 @@ describe('StudentDashboard page', () => {
               { id: 1, name: 'Homework 1', subject_id: 1, subject_name: 'Math', subject_code: 'M1', deadline: '01/11/2023 09:00' }
             ],
             recent_results: [
-              { id: 1, exercise_name: 'Quiz 1', status: 'SCORE', score: 4.5, subject_name: 'Math', created_at: '2023-10-15' }
+              { id: 1, exercise_name: 'Quiz 1', status: 'SCORE', score: 4.5, subject_name: 'Math', created_at: '2023-10-15' },
+              { id: 2, exercise_name: 'Quiz 2', status: 'SUBMITTED', score: null, subject_name: 'Math', created_at: '2023-10-16' }
             ]
           }
         });
@@ -129,6 +130,7 @@ describe('StudentDashboard page', () => {
       expect(screen.getByText('Homework 1')).toBeInTheDocument();
       expect(screen.getByText('Quiz 1')).toBeInTheDocument();
       expect(screen.getByText('Nota 4,50')).toBeInTheDocument();
+      expect(screen.getByText('Quiz 2').closest('li')).toHaveTextContent('Entregado Sin calificar');
     });
 
     const pendingLink = screen.getByRole('link', { name: /Homework 1/i });
