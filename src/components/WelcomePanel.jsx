@@ -146,10 +146,8 @@ export default function WelcomePanel({ compact = false }) {
         <div className={compact ? 'student-dashboard__section-head' : 'welcome-panel__notifs-header'}>
           <div className="welcome-panel__notifs-title">
             <h2 id="dashboard-notifications">{compact ? 'Mis notificaciones' : 'Notificaciones'}</h2>
-            {unreadCount > 0 && (
-              <span className={compact ? 'welcome-panel__unread-text' : 'welcome-panel__unread-badge'}>
-                {unreadCount}{compact ? ' sin leer' : <span className="sr-only"> sin leer</span>}
-              </span>
+            {!compact && unreadCount > 0 && (
+              <span className="welcome-panel__unread-badge">{unreadCount}<span className="sr-only"> sin leer</span></span>
             )}
           </div>
           <Link to="/notifications" className={compact ? 'student-dashboard__section-link' : 'welcome-panel__see-all'}>

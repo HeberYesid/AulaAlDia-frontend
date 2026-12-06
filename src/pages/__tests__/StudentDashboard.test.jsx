@@ -144,6 +144,27 @@ describe('StudentDashboard page', () => {
     ]);
   });
 
+  it('identifies the individual unread notification in the compact list', async () => {
+    api.get.mockImplementation((url) => {
+      if (url.includes('/student-dashboard/')) {
+        return Promise.resolve({ data: { subjects_progress: [], pending_exercises: [], recent_results: [] } });
+      }
+      if (url.endsWith('/notifications/')) {
+        return Promise.resolve({ data: [
+          { id: 1, title: 'Nueva calificación', link: '/my', is_read: false },
+          { id: 2, title: 'Ejercicio nuevo', link: '/subjects/1', is_read: true },
+        ] });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    renderComponent();
+
+    expect(await screen.findByRole('link', { name: /Sin leer: Nueva calificación/ })).toHaveAttribute('href', '/my');
+    expect(screen.getByRole('link', { name: /Ejercicio nuevo/ })).not.toHaveAccessibleName(/Sin leer/);
+    expect(screen.queryByText('1 sin leer')).not.toBeInTheDocument();
+  });
+
   it('does not announce a first deadline when the dashboard omits exercises', async () => {
     api.get.mockImplementation((url) => Promise.resolve({
       data: url.includes('/student-dashboard/') ? {

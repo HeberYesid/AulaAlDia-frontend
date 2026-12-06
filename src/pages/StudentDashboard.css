@@ -107,7 +107,14 @@
 }
 
 @media (max-width: 22rem) {
-  .student-dashboard__masthead .sidebar-banner-toggle__scope { display: block; }
+  .student-dashboard__masthead .sidebar-banner-toggle {
+    max-inline-size: none;
+    gap: var(--space-xs);
+    font-size: 0.8125rem;
+  }
+
+  .student-dashboard__masthead { column-gap: var(--space-xs); }
+  .student-dashboard__institution { letter-spacing: 0.045em; }
 }
 
 .student-dashboard__institution {
@@ -262,20 +269,6 @@
 
 @container student-panel (max-width: 20rem) {
   .student-dashboard__section-head { column-gap: var(--space-sm); }
-
-  .student-dashboard .welcome-panel__notifs-title { display: grid; gap: var(--space-xs); }
-
-  .student-dashboard .welcome-panel__unread-text { justify-self: start; }
-
-  .student-dashboard .welcome-panel__notifs-title:has(.welcome-panel__unread-text) + .student-dashboard__section-link {
-    align-items: flex-start;
-    align-self: flex-start;
-    padding-block-start: 0.125rem;
-  }
-
-  .student-dashboard .welcome-panel__notifs-title + .student-dashboard__section-link svg {
-    margin-block-start: 0.125rem;
-  }
 }
 
 .student-dashboard__count {
@@ -520,15 +513,6 @@ a.student-dashboard__row:hover,
 
 .student-dashboard .welcome-panel__notif-icon { color: var(--panel-accent); }
 
-.student-dashboard .welcome-panel__unread-text {
-  background: var(--overlay-bg);
-  color: var(--panel-accent);
-  font-size: var(--font-size-xs);
-  font-weight: 650;
-  padding: 0.125rem 0.45rem;
-  border-radius: var(--radius-sm);
-}
-
 .student-dashboard .welcome-panel__notif-item {
   border-color: var(--panel-line);
   border-block-end: 0;
@@ -549,45 +533,30 @@ a.student-dashboard__row:hover,
 }
 
 .student-dashboard .welcome-panel__notif-link {
-  flex-wrap: wrap;
-  gap: 0 var(--space-sm);
-  padding: var(--space-md);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
 }
-
-.student-dashboard .welcome-panel__notif-body { flex: 1 1 9rem; }
 
 .student-dashboard :is(.welcome-panel__notif-title, .welcome-panel__notif-msg) {
   font-size: var(--font-size-sm);
   white-space: normal;
 }
 
-.student-dashboard .welcome-panel__notif-time { color: var(--text-secondary); }
-
-@container student-panel (max-width: 23rem) {
-  .student-dashboard .welcome-panel__notif-link {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: 0.125rem;
-    padding-block: var(--space-sm);
-  }
-
-  .student-dashboard .welcome-panel__notif-time {
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-sm);
-    margin-block-start: 0;
-    font-size: 0.8125rem;
-  }
-
-  .student-dashboard .welcome-panel__notif-time .welcome-panel__notif-new { margin-block-end: 0; }
+.student-dashboard .welcome-panel__notif-time {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  margin-block-start: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .student-dashboard .welcome-panel__notif-new {
-  display: block;
   color: var(--panel-accent);
   font-weight: 650;
-  margin-block-end: var(--space-xs);
 }
 
 .student-dashboard .welcome-panel__notifs-empty { padding: var(--space-md); }

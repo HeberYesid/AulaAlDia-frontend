@@ -87,7 +87,7 @@ export default function SidebarBanner({ onSeeExercises, schoolNotices = false })
         aria-controls={dialogId}
       >
         <Megaphone size={17} aria-hidden="true" />
-        <span>{schoolNotices ? <>Avisos<span className="sidebar-banner-toggle__scope"> escolares</span></> : 'Novedades'}</span>
+        <span>{schoolNotices ? 'Avisos escolares' : 'Novedades'}</span>
       </button>
 
       <dialog
