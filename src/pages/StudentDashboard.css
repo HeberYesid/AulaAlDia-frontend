@@ -114,7 +114,6 @@
   }
 
   .student-dashboard__masthead { column-gap: var(--space-xs); }
-  .student-dashboard__institution { letter-spacing: 0.045em; }
 }
 
 .student-dashboard__institution {
@@ -407,7 +406,9 @@ a.student-dashboard__row:hover,
   border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.3;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -420,7 +421,7 @@ a.student-dashboard__row:hover,
 
 .student-dashboard__grade-note {
   display: block;
-  line-height: 1.3;
+  font-weight: 400;
 }
 
 @container student-panel (max-width: 20rem) {
@@ -444,7 +445,6 @@ a.student-dashboard__row:hover,
     grid-column: 3;
     grid-row: 2;
     justify-self: end;
-    font-size: 0.8125rem;
   }
 }
 
