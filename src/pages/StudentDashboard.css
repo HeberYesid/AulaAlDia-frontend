@@ -347,10 +347,8 @@ a.student-dashboard__row:hover,
 .student-dashboard__section-note,
 .student-dashboard__comment {
   color: var(--text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
-
-.student-dashboard__meta { font-size: 0.8125rem; }
 
 .student-dashboard__meta:empty { display: none; }
 
@@ -378,7 +376,7 @@ a.student-dashboard__row:hover,
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-xs) var(--space-sm);
   font-size: var(--font-size-base);
 }
@@ -393,8 +391,9 @@ a.student-dashboard__row:hover,
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: 0.2rem 0.45rem;
-  border-radius: var(--radius-sm);
+  min-block-size: 2.75rem;
+  padding: var(--space-xs) 0.75rem;
+  border-radius: var(--radius-md);
   background: var(--panel-accent);
   color: var(--panel-paper);
   font-size: var(--font-size-sm);
@@ -427,8 +426,6 @@ a.student-dashboard__row:hover,
 }
 
 @container student-panel (max-width: 20rem) {
-  .student-dashboard__meta { font-size: var(--font-size-sm); }
-
   .student-dashboard__result .student-dashboard__icon {
     grid-row: 1 / span 2;
     inline-size: 1.4rem;
@@ -596,6 +593,10 @@ a.student-dashboard__row:hover,
   .student-dashboard__grid {
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   }
+
+  /* Keep the DOM order for mobile and keyboard, and close the gap under the shorter card. */
+  .student-dashboard__section--results { margin-block-start: min(0px, var(--panel-first-row-difference, 0px)); }
+  .student-dashboard__section--subjects { margin-block-start: min(0px, calc(-1 * var(--panel-first-row-difference, 0px))); }
 
   .student-dashboard__section-head,
   .student-dashboard__row,

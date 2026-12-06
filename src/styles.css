@@ -7408,6 +7408,11 @@ a.welcome-panel__notif-link:hover {
   font-weight: 500;
 }
 
+.sidebar-banner--school :is(.sidebar-banner__event-date, .sidebar-banner__announcement-meta) {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 .sidebar-banner__event-date {
   display: flex;
   align-items: center;
