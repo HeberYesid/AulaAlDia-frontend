@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../state/AuthContext'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
+import { ArrowRight, BookOpen, Eye, EyeOff } from 'lucide-react'
 import { setApiActiveTenantId } from '../api/axios'
 import { getApiErrorMessage } from '../utils/apiErrorMessage'
+import './Login.css'
 
 function formatRetryAfter(seconds) {
   const totalSeconds = Math.max(0, Number(seconds) || 0)
@@ -131,10 +133,12 @@ export default function Login() {
     } catch (err) {
       const retryAfterSeconds = Number(err.response?.data?.retry_after || 0)
       const errorMessage = getApiErrorMessage(err, {
-        action: 'iniciar sesion',
-        fallback: 'No se pudo iniciar sesion. Verifica tu correo y contrasena.',
+        action: 'iniciar sesión',
+        fallback: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
       })
-      setError(errorMessage)
+      setError(/^credenciales inv[aá]lidas\.?$/i.test(errorMessage.trim())
+        ? 'Credenciales inválidas. Revisa tu correo y contraseña e inténtalo de nuevo.'
+        : errorMessage)
 
       if (retryAfterSeconds > 0) {
         setRetryAfter(retryAfterSeconds)
@@ -149,75 +153,97 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card fade-in">
-        <div className="auth-header">
-          <h1><span className="auth-icon"></span> Iniciar Sesión</h1>
-          <p>Accede a tu cuenta de AulaAlDía</p>
+    <div className="login-page">
+      <div className="login-page__cover">
+        <Link to="/home" className="login-page__brand">
+          <span className="login-page__brand-mark"><BookOpen size={20} aria-hidden="true" /></span>
+          AulaAlDía
+        </Link>
+        <div className="login-page__intro">
+          <p className="login-page__headline">El día a día en el aula.</p>
+          <p className="login-page__description">Consulta tus materias, entregas y calificaciones en el espacio de tu colegio.</p>
         </div>
+        <svg className="login-page__illustration" viewBox="0 30 432 204" aria-hidden="true" focusable="false">
+          <path d="M13 210h406M43 221h346" stroke="currentColor" opacity=".36" />
+          <path d="M216 194c-37-27-100-35-173-15V56c73-20 136-12 173 15 37-27 100-35 173-15v123c-73-20-136-12-173 15Z" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M216 194V71M43 64l-16 5v124c71-19 138-16 181 8h16c43-24 110-27 181-8V69l-16-5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M72 83c44-11 82-7 114 6M72 105c44-11 82-7 114 6M72 127c44-11 82-7 114 6M72 149c44-11 82-7 114 6M247 89c34-14 70-17 113-6M247 111c34-14 70-17 113-6M247 133c34-14 70-17 113-6M247 155c19-8 39-12 61-12" fill="none" stroke="currentColor" strokeWidth="1.25" opacity=".55" />
+          <path d="M327 53v36l10-8 10 6V51a146 146 0 0 0-20 2Z" fill="currentColor" />
+        </svg>
+      </div>
+
+      <div className="login-page__content">
+        <header className="login-page__header">
+          <h1>Iniciar sesión</h1>
+          <p>Entra con el correo de tu cuenta.</p>
+        </header>
 
         <form onSubmit={onSubmit} className="auth-form">
           <div className="form-group">
-            <label htmlFor="login-email">Correo Electrónico</label>
+            <label htmlFor="login-email">Correo electrónico</label>
             <input
               id="login-email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
-              placeholder="tu@email.com"
               autoComplete="email"
               required
             />
           </div>
 
-          <div className="form-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label htmlFor="login-password">Contraseña</label>
-              <Link
-                to="/forgot-password"
-                style={{ fontSize: '0.85rem', color: 'var(--primary)' }}
-              >
-                ¿Olvidaste tu contraseña?
-              </Link>
-            </div>
-            <div style={{ position: 'relative' }}>
+          <div className="form-group login-page__password-group">
+            <label htmlFor="login-password">Contraseña</label>
+            <div className="login-page__password">
               <input
                 id="login-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                style={{ paddingRight: '2.5rem' }}
                 autoComplete="current-password"
                 required
               />
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '0.5rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '1.2rem',
-                  padding: '0.25rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  color: 'var(--text-secondary)'
-                }}
+                onClick={() => setShowPassword((visible) => !visible)}
                 aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
-                {showPassword ? 'Ocultar' : 'Mostrar'}
+                {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
               </button>
             </div>
           </div>
 
+          <div className="auth-feedback">
+            {message && (
+              <div className="alert success" role="status" aria-live="polite">
+                {message}
+              </div>
+            )}
+
+            {error && (
+              <div className="alert error" role="alert" aria-live="assertive">
+                {error}
+                {showVerifyLink && (
+                  <div className="login-page__verify">
+                    <Link
+                      to="/verify-code"
+                      state={{ email }}
+                      className="link"
+                    >
+                      Verificar mi correo con código
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <Link to="/forgot-password" className="login-page__recovery">
+            ¿Olvidaste tu contraseña?
+          </Link>
+
           {!isLockedOut ? (
             <button
-              className="btn auth-btn"
+              className="btn auth-btn login-page__submit"
               type="submit"
               disabled={isLoading}
             >
@@ -227,7 +253,7 @@ export default function Login() {
                   Iniciando sesión...
                 </>
               ) : (
-                <>Entrar</>
+                <>Entrar <ArrowRight size={18} aria-hidden="true" /></>
               )}
             </button>
           ) : (
@@ -235,47 +261,18 @@ export default function Login() {
               Podrás intentar de nuevo en {formatRetryAfter(retryAfter)}.
             </div>
           )}
-
-          <div className="auth-feedback">
-            {message && (
-              <div className="alert success" role="status" aria-live="polite">
-                ✅ {message}
-              </div>
-            )}
-
-            {error && (
-              <div className="alert error" role="alert" aria-live="assertive">
-                ❌ {error}
-                {showVerifyLink && (
-                  <div style={{ marginTop: 'var(--space-sm)' }}>
-                    <Link
-                      to="/verify-code"
-                      state={{ email }}
-                      className="link"
-                    >
-                      📧 Verificar mi correo con código
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
         </form>
 
         {isGoogleSignInEnabled && (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', margin: '1rem 0' }}>
-              <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-color)' }}></div>
-              <span style={{ padding: '0 10px', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>O</span>
-              <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-color)' }}></div>
-            </div>
+            <div className="login-page__google-divider">o</div>
 
-            <div className="google-login-container" style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+            <div className="google-login-container">
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
                 onError={handleGoogleError}
-                theme="filled_blue"
-                shape="pill"
+                theme="outline"
+                shape="rectangular"
                 text="signin_with"
                 locale="es"
                 width="250"
@@ -288,10 +285,12 @@ export default function Login() {
           <p>
             ¿No tienes cuenta? <Link to={`/register${authQuerySuffix}`} className="link">Regístrate aquí</Link>
           </p>
-          <p className="auth-legal-links">
-            <Link to="/privacy">Privacidad</Link> · <Link to="/terms">Terminos</Link> ·{' '}
-            <Link to="/habeas-data">Habeas Data</Link> · <Link to="/pqrs">PQRS</Link>
-          </p>
+          <nav className="auth-legal-links" aria-label="Información legal y soporte">
+            <Link to="/privacy">Privacidad</Link>
+            <Link to="/terms">Términos</Link>
+            <Link to="/habeas-data">Habeas Data</Link>
+            <Link to="/pqrs">PQRS</Link>
+          </nav>
         </div>
       </div>
     </div>

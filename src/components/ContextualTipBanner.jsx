@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { Info } from 'lucide-react'
 import { useAuth } from '../state/AuthContext'
 import { getContextualTipByPath } from '../utils/navigation'
 
@@ -42,7 +43,7 @@ export default function ContextualTipBanner() {
 
   return (
     <div className="alert info contextual-tip-banner contextual-tip-banner--high-contrast" role="status" aria-live="polite">
-      <p className="contextual-tip-banner__message">💡 {tip}</p>
+      <p className="contextual-tip-banner__message"><Info size={17} aria-hidden="true" />{tip}</p>
       <button
         type="button"
         className="contextual-tip-banner__dismiss contextual-tip-banner__dismiss--high-contrast"

@@ -125,7 +125,7 @@ export default function NotificationsPage() {
     <div className="card notifications-page">
       <div className="notification-header notifications-page__header">
         <div>
-          <h1 className="notifications-page__title">Notificaciones</h1>
+          <h1 className="notifications-page__title">Mis notificaciones</h1>
           <p className="notifications-page__subtitle">
             {unread > 0 ? `Tienes ${unread} notificación${unread > 1 ? 'es' : ''} sin leer` : 'Todas las notificaciones leídas'}
           </p>

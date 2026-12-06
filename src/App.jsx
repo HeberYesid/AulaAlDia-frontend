@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, Component } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicLayout from './components/PublicLayout'
@@ -9,6 +9,7 @@ import LegalNotice from './pages/LegalNotice'
 import TermsConditions from './pages/TermsConditions'
 import HabeasData from './pages/HabeasData'
 import Pqrs from './pages/Pqrs'
+import { useAuth } from './state/AuthContext'
 
 class ErrorBoundary extends Component {
   state = { error: null }
@@ -77,6 +78,10 @@ function RouteFallback() {
 }
 
 export default function App() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const studentHome = user?.role === 'STUDENT' && ['/', '/dashboard', '/dashboard/'].includes(pathname)
+
   return (
     <div className="app">
       <a href="#main-content" className="skip-link">Saltar al contenido principal</a>
@@ -85,9 +90,9 @@ export default function App() {
         <AppTour />
       </Suspense>
       <div className="app-body">
-        <main id="main-content" className="container">
-          <ContextualTipBanner />
-          <TourWelcomeBanner />
+        <main id="main-content" className="container" tabIndex={-1}>
+          {!studentHome && <ContextualTipBanner />}
+          {!studentHome && <TourWelcomeBanner />}
           <ErrorBoundary>
         <Suspense fallback={<RouteFallback />}>
         <Routes>
