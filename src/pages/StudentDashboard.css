@@ -325,6 +325,12 @@ a.student-dashboard__row:hover,
   box-shadow: inset 3px 0 var(--panel-accent);
 }
 
+.student-dashboard__exercise:not(.student-dashboard__exercise--first) strong {
+  text-decoration: underline;
+  text-decoration-color: var(--text-secondary);
+  text-underline-offset: 0.2em;
+}
+
 .student-dashboard__row-copy { min-inline-size: 0; }
 
 .student-dashboard__row-copy strong {
@@ -561,12 +567,21 @@ a.student-dashboard__row:hover,
 
 .student-dashboard .welcome-panel__notifs-empty { padding: var(--space-md); }
 
-.student-dashboard .welcome-panel__last-login {
-  padding: var(--space-md);
+.student-dashboard__section--notifications {
+  background: transparent;
   border: 0;
-  border-block-start: 1px solid var(--panel-line);
-  border-end-start-radius: var(--radius-lg);
-  border-end-end-radius: var(--radius-lg);
+}
+
+.student-dashboard .welcome-panel__notifs {
+  background: var(--panel-paper);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-lg);
+}
+
+.student-dashboard .welcome-panel__last-login {
+  padding: var(--space-sm) var(--space-md) 0;
+  border: 0;
+  background: transparent;
 }
 
 .student-dashboard .welcome-panel__last-login strong { display: inline-block; }

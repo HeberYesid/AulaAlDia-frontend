@@ -101,8 +101,9 @@ export default function WelcomePanel({ compact = false }) {
   const roleLabel = ROLE_LABEL[user?.role] || user?.role
   const formattedLastLogin = formatDateTime(lastLoginAt, compact)
 
+  const LastLoginContainer = compact ? 'aside' : 'div'
   const lastLogin = (
-    <div className="welcome-panel__last-login">
+    <LastLoginContainer className="welcome-panel__last-login" aria-label={compact ? 'Actividad de la cuenta' : undefined}>
       <div className="welcome-panel__last-login-item">
         <Clock size={15} aria-hidden="true" className="welcome-panel__meta-icon" />
         {formattedLastLogin ? (
@@ -117,11 +118,11 @@ export default function WelcomePanel({ compact = false }) {
           <span>Desde IP: <strong>{lastLoginIp}</strong></span>
         </div>
       )}
-    </div>
+    </LastLoginContainer>
   )
 
   return (
-    <section className={compact ? 'student-dashboard__section' : 'welcome-panel'} aria-labelledby="dashboard-notifications">
+    <section className={compact ? 'student-dashboard__section student-dashboard__section--notifications' : 'welcome-panel'} aria-labelledby="dashboard-notifications">
       {!compact && (
         <>
           <div className="welcome-panel__greeting">
