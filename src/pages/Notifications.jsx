@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import {
   deleteAllCourseNotifications,
@@ -125,7 +125,7 @@ export default function NotificationsPage() {
     <div className="card notifications-page">
       <div className="notification-header notifications-page__header">
         <div>
-          <h1 className="notifications-page__title">Notificaciones</h1>
+          <h1 className="notifications-page__title">Mis notificaciones</h1>
           {unread > 0 && (
             <p className="notifications-page__subtitle">Tienes {unread} {unread === 1 ? 'notificación' : 'notificaciones'} sin leer</p>
           )}
@@ -150,70 +150,37 @@ export default function NotificationsPage() {
           <p className="notifications-page__empty-message">No tienes notificaciones</p>
         </div>
       ) : (
-        <div className="table-container notifications-page__table-container">
-          <table className="table mobile-card-view notifications-page__table">
-            <thead>
-              <tr>
-                <th scope="col">Notificación</th>
-                <th scope="col">Fecha</th>
-                <th scope="col" className="notifications-page__th-center">Estado</th>
-                <th scope="col" className="notifications-page__th-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((n) => (
-                <tr
-                  key={n.id}
-                  className={`notifications-page__row${n.is_read ? '' : ' notifications-page__row--unread'}`}
-                >
-                  <td
-                    data-label="Notificación"
-                    className={`notifications-page__title-cell${n.is_read ? '' : ' notifications-page__title-cell--unread'}`}
-                  >
-                    <details>
-                      <summary className="disclosure-label">{n.title || 'Notificación'}</summary>
-                      <p className="record-details">{n.message}</p>
-                      <span className={getNotificationTypeBadgeClassName(n.notification_type)}>
-                        {getNotificationTypeLabel(n.notification_type)}
-                      </span>
-                    </details>
-                  </td>
-                  <td data-label="Fecha" className="notifications-page__date-cell">
-                    {new Date(n.created_at).toLocaleDateString('es', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric'
+        <ul className="dashboard-list">
+          {items.map((notification) => (
+            <li key={notification.id}>
+              <details>
+                <summary className="disclosure-label">{notification.title || 'Notificación'}</summary>
+                <p className="record-details">{notification.message}</p>
+                <span className={getNotificationTypeBadgeClassName(notification.notification_type)}>
+                  {getNotificationTypeLabel(notification.notification_type)}
+                </span>
+                <div className="notifications-page__row-actions">
+                  <button type="button" className="btn sm" onClick={() => toggleRead(notification)}>
+                    {notification.is_read ? 'Marcar como no leída' : 'Marcar como leída'}
+                  </button>
+                  <button type="button" className="btn sm danger" onClick={() => deleteNotification(notification.id)} aria-label={`Eliminar notificación: ${notification.title || 'Sin título'}`}>
+                    Eliminar
+                  </button>
+                </div>
+              </details>
+              <span className="dashboard-list__meta">
+                {notification.is_read ? 'Leída' : 'Sin leer'}
+                {notification.created_at && (
+                  <> · <time dateTime={notification.created_at}>
+                    {new Date(notification.created_at).toLocaleDateString('es-CO', {
+                      day: 'numeric', month: 'short', year: 'numeric',
                     })}
-                  </td>
-                  <td data-label="Estado" className="notifications-page__status-cell">
-                    <span className={`notifications-page__status-badge${n.is_read ? ' notifications-page__status-badge--read' : ' notifications-page__status-badge--new'}`}>
-                      {n.is_read ? 'Leída' : 'Nueva'}
-                    </span>
-                  </td>
-                  <td data-label="Acciones" className="notifications-page__actions-cell">
-                    <div className="notifications-page__row-actions">
-                      <button 
-                        className="btn sm notifications-page__action-btn"
-                        onClick={() => toggleRead(n)}
-                        aria-label={n.is_read ? 'Marcar como no leída' : 'Marcar como leída'}
-                        title={n.is_read ? 'Marcar como no leída' : 'Marcar como leída'}
-                      >
-                        {n.is_read ? 'No leída' : 'Marcar'}
-                      </button>
-                      <button 
-                        className="btn sm danger notifications-page__action-btn"
-                        onClick={() => deleteNotification(n.id)}
-                        aria-label={`Eliminar notificación: ${n.message?.substring(0, 60)}`}
-                      >
-                        Eliminar
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </time></>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
     {confirmDialog && (

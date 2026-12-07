@@ -255,9 +255,9 @@ export default function NotificationBell({ sidebarMode = false, collapsed = fals
           type="button"
           onClick={handleToggleDropdown}
           className={getSidebarTriggerClasses()}
-          aria-label={`Notificaciones (${unreadCount} no leídas)`}
+          aria-label={`Mis notificaciones (${unreadCount} no leídas)`}
           aria-expanded={showDropdown}
-          title={collapsed ? 'Notificaciones' : undefined}
+          title={collapsed ? 'Mis notificaciones' : undefined}
         >
           <span className="sidebar__nav-icon notification-bell__icon-wrapper">
             <Bell size={20} strokeWidth={1.75} />
@@ -271,7 +271,7 @@ export default function NotificationBell({ sidebarMode = false, collapsed = fals
             )}
           </span>
           {!collapsed && (
-            <span className="sidebar__nav-label">Notificaciones</span>
+            <span className="sidebar__nav-label">Mis notificaciones</span>
           )}
         </button>
       ) : (
@@ -301,7 +301,7 @@ export default function NotificationBell({ sidebarMode = false, collapsed = fals
         <div ref={panelRef} className="notification-bell__dropdown">
           {/* Header */}
           <div className="notification-bell__header">
-            <h3 className="notification-bell__title">Notificaciones</h3>
+            <h3 className="notification-bell__title">{sidebarMode ? 'Mis notificaciones' : 'Notificaciones'}</h3>
             {unreadCount > 0 && (
               <button
                 type="button"
@@ -338,7 +338,7 @@ export default function NotificationBell({ sidebarMode = false, collapsed = fals
                     <div className="notification-bell__item-head">
                       <strong className="notification-bell__item-title">{notification.title}</strong>
                       {!notification.is_read && (
-                        <span aria-hidden="true" className="notification-bell__item-dot"></span>
+                        <span className="notification-bell__item-time">Sin leer</span>
                       )}
                     </div>
                     <p className="notification-bell__item-message">

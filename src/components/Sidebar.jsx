@@ -38,13 +38,8 @@ export default function Sidebar() {
     }
   })
   const [mobileOpen, setMobileOpen] = useState(false)
-  const mobileTrigger = useRef(null)
-  const mobileClose = useRef(null)
-
-  function closeMobileMenu() {
-    setMobileOpen(false)
-    mobileTrigger.current?.focus()
-  }
+  const menuTrigger = useRef(null)
+  const menuClose = useRef(null)
 
   // Sync has-sidebar body class — lets public pages opt out of sidebar margin
   useEffect(() => {
@@ -66,16 +61,31 @@ export default function Sidebar() {
     setMobileOpen(false)
   }, [location.pathname])
 
-  // Close mobile sidebar on Escape key
+  // Move focus into the drawer when it opens, keeping Escape available.
   useEffect(() => {
     if (!mobileOpen) return
+    const content = document.querySelector('.app-body')
+    const skipLink = document.querySelector('.skip-link')
+    content?.setAttribute('inert', '')
+    skipLink?.setAttribute('inert', '')
+    const mobileViewport = window.matchMedia('(max-width: 768px)')
+    const focusFrame = requestAnimationFrame(() => menuClose.current?.focus({ preventScroll: true }))
 
-    mobileClose.current?.focus({ preventScroll: true })
     function handleKeyDown(e) {
-      if (e.key === 'Escape') closeMobileMenu()
+      if (e.key === 'Escape') closeMenu()
+    }
+    function handleResize(event) {
+      if (!event.matches) setMobileOpen(false)
     }
     document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
+    mobileViewport.addEventListener('change', handleResize)
+    return () => {
+      cancelAnimationFrame(focusFrame)
+      content?.removeAttribute('inert')
+      skipLink?.removeAttribute('inert')
+      document.removeEventListener('keydown', handleKeyDown)
+      mobileViewport.removeEventListener('change', handleResize)
+    }
   }, [mobileOpen])
 
   useEffect(() => {
@@ -94,6 +104,11 @@ export default function Sidebar() {
   function onLogout() {
     logout()
     navigate('/login')
+  }
+
+  function closeMenu() {
+    setMobileOpen(false)
+    menuTrigger.current?.focus({ preventScroll: true })
   }
 
   function isActive(path) {
@@ -127,15 +142,16 @@ export default function Sidebar() {
     <>
       {/* Mobile hamburger — fixed top-left, only visible on mobile */}
       <button
-        ref={mobileTrigger}
+        ref={menuTrigger}
         type="button"
         className="sidebar-hamburger"
         onClick={() => setMobileOpen(true)}
         aria-label="Abrir menú"
         aria-expanded={mobileOpen}
         aria-controls="sidebar"
+        tabIndex={mobileOpen ? -1 : undefined}
       >
-        <Menu size={22} />
+        <Menu size={22} aria-hidden="true" />
       </button>
 
       {/* Mobile overlay */}
@@ -143,9 +159,9 @@ export default function Sidebar() {
         <button
           type="button"
           className="sidebar-overlay"
+          onClick={closeMenu}
           tabIndex={-1}
-          onClick={closeMobileMenu}
-          aria-label="Cerrar menú lateral"
+          aria-hidden="true"
         />
       )}
 
@@ -157,30 +173,31 @@ export default function Sidebar() {
               <img
                 src={logoUrl}
                 className="sidebar__logo-image"
-                alt={`Logo de ${brandName}`}
+                alt=""
                 width="32"
                 height="32"
                 onError={() => setShowLogoImage(false)}
               />
             ) : (
-              <span className="sidebar__logo-icon">{logoInitials}</span>
+              <span className="sidebar__logo-icon" aria-hidden="true">{logoInitials}</span>
             )}
-            {!collapsed && <span className="sidebar__logo-text">{brandName}</span>}
+            <span className="sidebar__logo-text">{brandName}</span>
           </Link>
 
           {/* Close button on mobile */}
           <button
-            ref={mobileClose}
+            ref={menuClose}
             type="button"
             className="sidebar__close-btn"
-            onClick={closeMobileMenu}
+            onClick={closeMenu}
             aria-label="Cerrar menú"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
 
           {/* Collapse toggle — desktop only */}
           <button
+            type="button"
             className="sidebar__collapse-btn"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
@@ -206,9 +223,9 @@ export default function Sidebar() {
                   data-tour-id={tourId || undefined}
                 >
                   <span className="sidebar__nav-icon">
-                    <Icon size={20} strokeWidth={1.75} />
+                    <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  {!collapsed && <span className="sidebar__nav-label">{itemLabel}</span>}
+                  <span className="sidebar__nav-label">{itemLabel}</span>
                 </Link>
               ))}
             </div>
@@ -217,33 +234,31 @@ export default function Sidebar() {
 
         {/* Bottom: notifications + profile + logout */}
         <div className="sidebar__footer">
-          <NotificationBell sidebarMode={true} collapsed={collapsed} />
+          <NotificationBell sidebarMode={true} collapsed={collapsed && !mobileOpen} />
           <Link
             to="/profile"
             className={`sidebar__nav-item sidebar__profile ${isActive('/profile') ? 'sidebar__nav-item--active' : ''}`}
             aria-current={isActive('/profile') ? 'page' : undefined}
             aria-label="Mi perfil"
+            title={collapsed ? 'Mi perfil' : undefined}
           >
             <span className="sidebar__nav-icon">
-              <User size={20} strokeWidth={1.75} />
+              <User size={19} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            {!collapsed && (
-              <span className="sidebar__nav-label">
-                Mi perfil
-              </span>
-            )}
+            <span className="sidebar__nav-label">Mi perfil</span>
           </Link>
 
           <button
+            type="button"
             className="sidebar__nav-item sidebar__logout"
             onClick={onLogout}
             aria-label="Cerrar sesión"
             title={collapsed ? 'Salir' : undefined}
           >
             <span className="sidebar__nav-icon">
-              <LogOut size={20} strokeWidth={1.75} />
+              <LogOut size={19} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            {!collapsed && <span className="sidebar__nav-label">Salir</span>}
+            <span className="sidebar__nav-label">Salir</span>
           </button>
         </div>
       </aside>

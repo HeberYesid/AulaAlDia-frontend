@@ -124,13 +124,6 @@ Badge visual para estados (activo, inactivo, pendiente, etc.).
 
 ---
 
-### `SchoolHeader`
-**Archivo**: `SchoolHeader.jsx`
-
-Header con información del colegio (nombre institucional).
-
----
-
 ### `ThemeToggle`
 **Archivo**: `ThemeToggle.jsx`
 
@@ -143,11 +136,7 @@ Toggle para alternar entre dark y light mode. Usa `useTheme()`.
 ### `NotificationBell`
 **Archivo**: `NotificationBell.jsx` (12.5KB — componente complejo)
 
-Campanita de notificaciones con:
-- Polling periódico del conteo de no leídas
-- Dropdown con lista de notificaciones
-- Acciones: marcar como leída, marcar todas, eliminar todas
-- Integración con sidebar (modo colapsado)
+La campana de la barra lateral actualiza el número de notificaciones sin leer. Carga la lista al abrirla, permite marcar como leídas y enlaza a «Mis notificaciones».
 
 **Props**: `sidebarMode`, `collapsed`
 
@@ -165,21 +154,14 @@ Componente que orquesta el tour onboarding usando `react-joyride`. Se carga con 
 ### `ContextualTipBanner`
 **Archivo**: `ContextualTipBanner.jsx`
 
-Banner que muestra un tip contextual basado en la ruta actual del usuario. Los tips se definen en `navigation.js`.
-
----
-
-### `WelcomePanel`
-**Archivo**: `WelcomePanel.jsx` (7.4KB)
-
-Panel de bienvenida mostrado en el Dashboard con accesos rápidos y estado del tour.
+Muestra «Ayuda sobre esta pantalla» al final del contenido. El texto depende de la ruta y del rol y se define en `navigation.js`.
 
 ---
 
 ### `SidebarBanner`
-**Archivo**: `SidebarBanner.jsx` (6KB)
+**Archivo**: `SidebarBanner.jsx`
 
-Banner promocional o informativo dentro del sidebar.
+Desplegable del inicio que carga los comunicados al abrirse. También puede mostrar los próximos eventos y un enlace al calendario.
 
 ---
 

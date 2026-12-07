@@ -110,7 +110,7 @@ describe('Auth + ProtectedRoute integration', () => {
 
     renderProtectedRouteApp('/private', <Login />)
 
-    const emailInput = await screen.findByLabelText('Correo Electrónico')
+    const emailInput = await screen.findByLabelText('Correo electrónico')
     expect(screen.queryByText('Private Page')).not.toBeInTheDocument()
     await user.type(emailInput, email)
     await user.type(screen.getByLabelText('Contraseña', { exact: true }), 'synthetic-password')

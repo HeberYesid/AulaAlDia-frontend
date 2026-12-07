@@ -5,16 +5,7 @@ import SidebarBanner from '../components/SidebarBanner'
 import StatusBadge from '../components/StatusBadge'
 import { useAuth } from '../state/AuthContext'
 import { getApiErrorMessage } from '../utils/apiErrorMessage'
-
-function deadlineOrder(deadline) {
-  const localDate = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})$/.exec(deadline)
-  if (localDate) {
-    const [, day, month, year, time] = localDate
-    // El servidor ya entrega la hora local; solo se normaliza para ordenar.
-    return Date.parse(`${year}-${month}-${day}T${time}:00Z`)
-  }
-  return Date.parse(deadline)
-}
+import { readDashboardDate } from '../utils/dashboardDate'
 
 export default function StudentDashboard() {
   const [dashboard, setDashboard] = useState(null)
@@ -69,20 +60,19 @@ export default function StudentDashboard() {
   if (error || !dashboard) {
     return (
       <div className="card card--static">
+        <h1>No se pudo cargar tu panel</h1>
         <p role="alert">{error || 'No se pudo cargar tu panel académico.'}</p>
         <button type="button" className="btn secondary" onClick={loadDashboard}>Reintentar</button>
+        <p><Link className="u-link" to="/my-subjects">Ir a Mis materias</Link></p>
       </div>
     )
   }
 
   const { summary, subjects_progress, pending_exercises, recent_results } = dashboard
+  const currentYear = new Date().getFullYear()
   const orderedExercises = pending_exercises
-    .map((exercise) => {
-      const order = deadlineOrder(exercise.deadline)
-      return { exercise, order: Number.isFinite(order) ? order : Infinity }
-    })
-    .sort((first, second) => first.order - second.order)
-    .map(({ exercise }) => exercise)
+    .map((exercise) => ({ exercise, date: readDashboardDate(exercise.deadline, currentYear) }))
+    .sort((first, second) => first.date.order - second.date.order)
   const visibleExercises = orderedExercises.slice(0, 3)
   const moreExercises = orderedExercises.slice(3)
 
@@ -125,8 +115,11 @@ export default function StudentDashboard() {
             {recent_results.map((result) => (
               <li key={result.id}>
                 <strong>{result.exercise_name}</strong>
-                <span className="dashboard-list__meta">{result.subject_name} · {result.created_at}</span>
+                <span className="dashboard-list__meta">
+                  {result.subject_name}{result.created_at && ` · ${readDashboardDate(result.created_at, currentYear).label}`}
+                </span>
                 <StatusBadge status={result.status} grade={result.score} />
+                {result.status === 'SUBMITTED' && <span className="dashboard-list__meta">Sin calificar</span>}
                 {result.comment && <p>{result.comment}</p>}
               </li>
             ))}
@@ -143,11 +136,11 @@ export default function StudentDashboard() {
 function PendingExercises({ exercises }) {
   return (
     <ul className="dashboard-list">
-      {exercises.map((exercise) => (
+      {exercises.map(({ exercise, date }) => (
         <li key={exercise.id}>
           <Link className="u-link" to={`/subjects/${exercise.subject_id}/exercises/${exercise.id}`}>{exercise.name}</Link>
           <span className="dashboard-list__meta">
-            {exercise.subject_name}{exercise.deadline ? ` · Entrega: ${exercise.deadline}` : ' · Sin fecha límite'}
+            {exercise.subject_name}{date.label ? ` · Entrega: ${date.label}` : ' · Sin fecha límite'}
           </span>
         </li>
       ))}

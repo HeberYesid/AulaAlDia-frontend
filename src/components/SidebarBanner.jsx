@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/axios'
 import { renderSafeMarkdown } from '../utils/markdown'
 import { unwrapListData } from '../utils/pagination'
+import { formatDashboardDate } from '../utils/dashboardDate'
 
 function toDate(value) {
   if (!value) return null
@@ -86,7 +87,7 @@ export default function SidebarBanner({ showEvents = true }) {
                     <li key={event.id || index}>
                       <strong>{event.title || 'Evento institucional'}</strong>
                       <span className="dashboard-list__meta">
-                        {toDate(event.start || event.start_time || event.date)?.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}
+                        {formatDashboardDate(toDate(event.start || event.start_time || event.date), true)}
                       </span>
                     </li>
                   ))}

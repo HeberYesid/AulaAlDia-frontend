@@ -16,7 +16,7 @@ function waitForApi(page, path, method = 'GET') {
 }
 
 async function submitLogin(page, email, credential) {
-  await page.getByLabel('Correo Electrónico').fill(email);
+  await page.getByLabel('Correo electrónico').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(credential);
   const [response] = await Promise.all([
     waitForApi(page, loginPath, 'POST'),

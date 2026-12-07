@@ -43,12 +43,10 @@ AulaAlDia-Frontend/
 │   │   ├── Alert.jsx                # Componente de alerta inline
 │   │   ├── StatCard.jsx             # Tarjeta de estadística para dashboards
 │   │   ├── StatusBadge.jsx          # Badge de estado (activo, inactivo, etc.)
-│   │   ├── SchoolHeader.jsx         # Header con info del colegio
 │   │   ├── ThemeToggle.jsx          # Toggle dark/light
 │   │   ├── AppTour.jsx              # Componente de tour onboarding
-│   │   ├── ContextualTipBanner.jsx  # Banner con tips contextuales por ruta
-│   │   ├── WelcomePanel.jsx         # Panel de bienvenida en dashboard
-│   │   ├── SidebarBanner.jsx        # Banner promocional en sidebar
+│   │   ├── ContextualTipBanner.jsx  # Ayuda desplegable por ruta
+│   │   ├── SidebarBanner.jsx        # Comunicados institucionales bajo demanda
 │   │   ├── CSVUpload.jsx            # Upload de archivos CSV
 │   │   ├── HierarchicalSelector.jsx # Selector jerárquico (grado → sección → curso)
 │   │   ├── LegalConsentField.jsx    # Checkbox de consentimiento legal
