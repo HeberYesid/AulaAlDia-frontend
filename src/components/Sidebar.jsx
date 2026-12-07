@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import NotificationBell from './NotificationBell'
 import { getBrandInitials } from '../utils/branding'
 import { getNavigationSections } from '../utils/navigation'
@@ -62,14 +62,14 @@ export default function Sidebar() {
   }, [location.pathname])
 
   // Move focus into the drawer when it opens, keeping Escape available.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mobileOpen) return
     const content = document.querySelector('.app-body')
     const skipLink = document.querySelector('.skip-link')
     content?.setAttribute('inert', '')
     skipLink?.setAttribute('inert', '')
     const mobileViewport = window.matchMedia('(max-width: 768px)')
-    const focusFrame = requestAnimationFrame(() => menuClose.current?.focus({ preventScroll: true }))
+    menuClose.current?.focus({ preventScroll: true })
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') closeMenu()
@@ -80,7 +80,6 @@ export default function Sidebar() {
     document.addEventListener('keydown', handleKeyDown)
     mobileViewport.addEventListener('change', handleResize)
     return () => {
-      cancelAnimationFrame(focusFrame)
       content?.removeAttribute('inert')
       skipLink?.removeAttribute('inert')
       document.removeEventListener('keydown', handleKeyDown)

@@ -2422,16 +2422,12 @@ details.card > .disclosure-label ~ * {
   }
 
   .sidebar {
-    left: calc(-1 * var(--sidebar-width));
-    visibility: hidden;
-    transition: left var(--transition-normal);
+    display: none;
     width: var(--sidebar-width) !important; /* always full width when open */
-    box-shadow: none;
   }
 
   .sidebar.sidebar--mobile-open {
-    left: 0;
-    visibility: visible;
+    display: flex;
     box-shadow: var(--shadow-xl);
   }
 
@@ -2465,11 +2461,6 @@ details.card > .disclosure-label ~ * {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sidebar {
-    transition: none;
-  }
-}
 
 
 /* 
