@@ -4,9 +4,7 @@ import { useAuth } from '../state/AuthContext'
 import { api } from '../api/axios'
 import StudentDashboard from './StudentDashboard'
 import Alert from '../components/Alert'
-import WelcomePanel from '../components/WelcomePanel'
 import ConfirmDialog from '../components/ConfirmDialog'
-import SchoolHeader from '../components/SchoolHeader'
 import SidebarBanner from '../components/SidebarBanner'
 import {
   fetchTeacherAttendanceCurrent,
@@ -281,8 +279,8 @@ export default function Dashboard() {
   if (shouldPromptTenantSelection) {
     return (
       <div className="card" style={{ maxWidth: 560, margin: '2rem auto' }}>
-        <h2>Select institution</h2>
-        <p>Selecciona una institución activa para cargar tu dashboard.</p>
+        <h1>Selecciona tu institución</h1>
+        <Alert type="error" message={error} />
         <div className="form-group" style={{ marginTop: 'var(--space-md)' }}>
           <label htmlFor="tenant-selector">Institución</label>
           <select
@@ -310,11 +308,8 @@ export default function Dashboard() {
   if (shouldDenyTenantAccess) {
     return (
       <div className="card" style={{ maxWidth: 560, margin: '2rem auto' }}>
-        <h2>Access denied</h2>
-        <p>You do not have access to this institution.</p>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Verifica que la institución activa sea válida para tu cuenta o solicita soporte a un administrador.
-        </p>
+        <h1>Sin acceso a esta institución</h1>
+        <p>Verifica tu institución activa o contacta a un administrador.</p>
       </div>
     )
   }
@@ -323,7 +318,7 @@ export default function Dashboard() {
     return <Navigate to="/admin/dashboard" replace />
   }
 
-  async function deleteSubject(subject) {
+  function confirmDeleteSubject(subject) {
     setConfirmDialog({
       title: `Eliminar materia "${subject.name}"`,
       message: `Esta acción eliminará todos los estudiantes inscritos, ejercicios y resultados de "${subject.name}". Esta acción NO se puede deshacer.`,
@@ -356,134 +351,77 @@ export default function Dashboard() {
     )
   }
 
-  if (user.role === 'TEACHER' || user.role === 'ADMIN' || user.role === 'TUTOR') {
+  if (user.role === 'TEACHER' || user.role === 'TUTOR') {
+    const isTeacher = user.role === 'TEACHER'
     return (
       <>
-      <div className="fade-in">
-        <SchoolHeader />
-
-        {user.role === 'TEACHER' && (
-          <div className="card">
-            <h2 style={{ marginBottom: 'var(--space-sm)' }}>Asistencia Docente</h2>
-            <p style={{ color: 'var(--text-secondary)' }}>Hoy: {todayLabel}</p>
-            {isWorkingDay ? (
-              <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-md)' }}>
-                Estado actual: {teacherAttendance.hasOpenShift ? 'Turno abierto' : 'Sin turno abierto'}
-              </p>
-            ) : (
-              <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-md)' }}>
-                Hoy no es un día laborable. El registro de asistencia se habilita de lunes a viernes.
-              </p>
-            )}
-
-            {isWorkingDay && teacherAttendance.hasMarkedToday && !teacherAttendance.hasOpenShift ? (
-              <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-md)' }}>
-                Ya registraste entrada y salida hoy. El próximo registro se habilita el siguiente día laborable.
-              </p>
-            ) : null}
-
-            {isWorkingDay && teacherAttendance.hasOpenShift ? (
-              <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-md)' }}>
-                Ya registraste la entrada de hoy. Solo falta marcar la salida.
-              </p>
-            ) : null}
-
-            {teacherAttendanceError ? <Alert type="error" message={teacherAttendanceError} /> : null}
-            {isWorkingDay ? (
-              <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-                {!teacherAttendance.hasMarkedToday ? (
-                  <button
-                    className="btn primary"
-                    onClick={confirmTeacherCheckIn}
-                    disabled={teacherAttendance.loading || teacherAttendance.hasOpenShift}
-                  >
-                    Marcar entrada
-                  </button>
-                ) : null}
-                {teacherAttendance.hasOpenShift ? (
-                  <button
-                    className="btn secondary"
-                    onClick={confirmTeacherCheckOut}
-                    disabled={teacherAttendance.loading}
-                  >
-                    Marcar salida
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        )}
-        
-        {/* Mensajes de éxito/error */}
+      <div className="fade-in dashboard-home">
+        <h1>Inicio</h1>
         <Alert type="success" message={success} />
         <Alert type="error" message={error} />
 
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)' }}>
-            <h2>{user.role === 'TUTOR' ? 'Materias Vinculadas' : 'Mis Materias'}</h2>
-            {(user.role === 'TEACHER' || user.role === 'ADMIN') && (
-              <Link to="/subjects" className="btn primary" style={{ textDecoration: 'none' }}>
-                Nueva Materia
-              </Link>
+        {isTeacher ? (
+          <section className="card card--static">
+            <h2>Mi asistencia</h2>
+            {teacherAttendanceError ? <Alert type="error" message={teacherAttendanceError} /> : null}
+            {!isWorkingDay && <p>Hoy no es un día laborable. El registro está disponible de lunes a viernes.</p>}
+            {isWorkingDay && teacherAttendance.hasMarkedToday && !teacherAttendance.hasOpenShift && (
+              <p>Ya registraste tu entrada y salida de hoy.</p>
             )}
-          </div>
-
-          {subjects.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-state-icon">📚</div>
-              <h3>{user.role === 'TUTOR' ? 'No hay materias vinculadas' : 'No tienes materias creadas'}</h3>
-              <p>{user.role === 'TUTOR' ? 'Solicita al administrador vincular estudiantes a tu cuenta de acudiente.' : 'Comienza creando tu primera materia para gestionar estudiantes y ejercicios'}</p>
-              {(user.role === 'TEACHER' || user.role === 'ADMIN') && (
-                <Link to="/subjects" className="btn primary" style={{ marginTop: 'var(--space-md)' }}>
-                  Crear mi primera materia
-                </Link>
+            <div className="dashboard-actions">
+              {isWorkingDay && (teacherAttendance.hasOpenShift || !teacherAttendance.hasMarkedToday) && (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={teacherAttendance.hasOpenShift ? confirmTeacherCheckOut : confirmTeacherCheckIn}
+                  disabled={teacherAttendance.loading}
+                >
+                  {teacherAttendance.hasOpenShift ? 'Marcar salida' : 'Marcar entrada'}
+                </button>
               )}
+              <Link className="u-link" to="/teacher-attendance/history">Ver historial</Link>
             </div>
-          ) : (
-            <div className="data-table">
-              <table className="table mobile-card-view">
-                <caption className="sr-only">Lista de materias</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Estudiantes</th>
-                    <th scope="col">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {subjects.map((s) => (
-                    <tr key={s.id}>
-                      <td data-label="Nombre">{s.name}</td>
-                      <td data-label="Estudiantes">{s.enrollments_count || 0}</td>
-                      <td data-label="Acciones">
-                        <div style={{ display: 'flex', gap: 'var(--space-sm)', justifyContent: 'flex-end' }}>
-                          <Link 
-                            className="btn secondary" 
-                            to={`/subjects/${s.id}`}
-                            style={{ padding: '0.5rem 1rem', fontSize: '0.875rem', textDecoration: 'none' }}
-                          >
-                            Ver Detalles
-                          </Link>
-                          {(user.role === 'TEACHER' || user.role === 'ADMIN') && (
-                            <button
-                              onClick={() => deleteSubject(s)}
-                              className="btn danger"
-                              style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
-                            >
-                              Eliminar
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          </section>
+        ) : (
+          <section className="card card--static">
+            <h2>Seguimiento académico</h2>
+            <div className="dashboard-actions">
+              <Link className="btn primary" to="/my">Ver progreso</Link>
+              <Link className="u-link" to="/my-bulletins">Consultar boletines</Link>
             </div>
-          )}
-        </div>
+          </section>
+        )}
 
-        <WelcomePanel />
+        <section className="card card--static">
+          <h2>{isTeacher ? 'Mis materias' : 'Materias vinculadas'}</h2>
+          {subjects.length === 0 ? (
+            <p>{isTeacher ? 'No tienes materias asignadas.' : 'Si no ves las materias, solicita al colegio que vincule a tus estudiantes.'}</p>
+          ) : (
+            <ul className="dashboard-list">
+              {subjects.map((subject) => (
+                <li key={subject.id}>
+                  <Link className="u-link" to={`/subjects/${subject.id}`}>{subject.name}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {isTeacher && subjects.length > 0 && (
+            <details>
+              <summary className="disclosure-label">Administrar materias</summary>
+              <ul className="dashboard-list">
+                {subjects.map((subject) => (
+                  <li key={subject.id} className="dashboard-actions">
+                    <span>{subject.name}</span>
+                    <button type="button" className="btn danger" onClick={() => confirmDeleteSubject(subject)}>
+                      Eliminar <span className="sr-only">{subject.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+
         <SidebarBanner />
       </div>
       {confirmDialog && (

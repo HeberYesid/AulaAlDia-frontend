@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -51,6 +51,21 @@ function mockListResponse(url) {
 }
 
 describe('Curriculums page', () => {
+  const dialogPrototype = HTMLDialogElement.prototype
+
+  beforeAll(() => {
+    // JSDOM 24 solo refleja el atributo open; Edge comprueba el comportamiento del diálogo.
+    Object.defineProperties(dialogPrototype, {
+      showModal: { configurable: true, value() { this.open = true } },
+      close: { configurable: true, value() { this.open = false } },
+    })
+  })
+
+  afterAll(() => {
+    delete dialogPrototype.showModal
+    delete dialogPrototype.close
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     api.get.mockImplementation(mockListResponse)
@@ -59,33 +74,31 @@ describe('Curriculums page', () => {
     api.delete.mockResolvedValue({ data: {} })
   })
 
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it('shows the expected row actions and opens the edit modal', async () => {
+  it('shows the scope and status, and keeps secondary actions collapsed', async () => {
     const user = userEvent.setup()
 
     render(<Curriculums />)
 
     expect(await screen.findByText('Malla Institucional')).toBeInTheDocument()
 
-    const defaultRow = screen.getByText('Malla Institucional').closest('tr')
-    const gradeRow = screen.getByText('Malla 6A').closest('tr')
+    const defaultRow = within(screen.getByText('Malla Institucional').closest('li'))
+    const gradeRow = within(screen.getByText('Malla 6A').closest('li'))
+    expect(defaultRow.getByText('Predeterminada')).toBeVisible()
+    expect(defaultRow.getByText('Activa')).toBeVisible()
+    expect(gradeRow.getByText('Inactiva')).toBeVisible()
+    expect(defaultRow.getByRole('button', { name: 'Clonar para grado' })).not.toBeVisible()
+    expect(defaultRow.getByRole('button', { name: 'Desactivar' })).not.toBeVisible()
+    expect(defaultRow.getByRole('button', { name: 'Eliminar' })).not.toBeVisible()
 
-    expect(within(defaultRow).getByRole('button', { name: 'Clonar para Grado' })).toBeInTheDocument()
-    expect(within(defaultRow).getByRole('button', { name: 'Editar' })).toBeInTheDocument()
-    expect(within(defaultRow).getByRole('button', { name: 'Desactivar' })).toBeInTheDocument()
-    expect(within(defaultRow).getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
+    await user.click(defaultRow.getByText('Más acciones'))
+    expect(defaultRow.getByRole('button', { name: 'Clonar para grado' })).toBeVisible()
+    await user.click(gradeRow.getByText('Más acciones'))
+    expect(gradeRow.queryByRole('button', { name: 'Clonar para grado' })).not.toBeInTheDocument()
+    expect(gradeRow.getByRole('button', { name: 'Activar' })).toBeVisible()
 
-    expect(within(gradeRow).queryByRole('button', { name: 'Clonar para Grado' })).not.toBeInTheDocument()
-    expect(within(gradeRow).getByRole('button', { name: 'Editar' })).toBeInTheDocument()
-    expect(within(gradeRow).getByRole('button', { name: 'Activar' })).toBeInTheDocument()
-    expect(within(gradeRow).getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
+    await user.click(defaultRow.getByRole('button', { name: 'Renombrar Malla Institucional' }))
 
-    await user.click(within(defaultRow).getByRole('button', { name: 'Editar' }))
-
-    const dialog = screen.getByRole('dialog', { name: /editar malla/i })
+    const dialog = screen.getByRole('dialog', { name: 'Renombrar malla' })
     const nameInput = within(dialog).getByLabelText('Nombre de la Malla')
 
     await user.clear(nameInput)
@@ -99,17 +112,17 @@ describe('Curriculums page', () => {
     })
   })
 
-  it('toggles state and deletes grade curriculums from the table actions', async () => {
+  it('toggles state and deletes only after confirming the selected curriculum', async () => {
     const user = userEvent.setup()
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     render(<Curriculums />)
 
     expect(await screen.findByText('Malla 6A')).toBeInTheDocument()
 
-    const gradeRow = screen.getByText('Malla 6A').closest('tr')
+    const gradeRow = within(screen.getByText('Malla 6A').closest('li'))
+    await user.click(gradeRow.getByText('Más acciones'))
 
-    await user.click(within(gradeRow).getByRole('button', { name: 'Activar' }))
+    await user.click(gradeRow.getByRole('button', { name: 'Activar' }))
 
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith('/api/v1/courses/curriculums/22/', {
@@ -117,11 +130,17 @@ describe('Curriculums page', () => {
       })
     })
 
-    const refreshedGradeRow = screen.getByText('Malla 6A').closest('tr')
-    await user.click(within(refreshedGradeRow).getByRole('button', { name: 'Eliminar' }))
+    const remove = gradeRow.getByRole('button', { name: 'Eliminar' })
+    await user.click(remove)
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Malla 6A')
+    await user.keyboard('{Escape}')
+    expect(api.delete).not.toHaveBeenCalled()
+    expect(remove).toHaveFocus()
+
+    await user.click(remove)
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar' }))
 
     await waitFor(() => {
-      expect(confirmSpy).toHaveBeenCalled()
       expect(api.delete).toHaveBeenCalledWith('/api/v1/courses/curriculums/22/')
     })
   })

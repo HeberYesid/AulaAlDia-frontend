@@ -96,12 +96,11 @@ export default function AdminTeacherAttendance() {
     <section className="fade-in" style={{ display: 'grid', gap: 'var(--space-lg)' }}>
       <div className="card">
         <h1 style={{ marginBottom: 'var(--space-sm)' }}>Asistencia Docente</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Monitoreá entradas y salidas docentes por fecha, estado y docente.
-        </p>
       </div>
 
-      <form className="card" onSubmit={handleSubmit}>
+      <details className="card card--static">
+        <summary className="disclosure-label">Filtros</summary>
+        <form onSubmit={handleSubmit}>
         <div className="grid cols-4">
           <div className="form-group">
             <label htmlFor="attendance-teacher-id">Docente (ID)</label>
@@ -156,7 +155,8 @@ export default function AdminTeacherAttendance() {
             Filtrar
           </button>
         </div>
-      </form>
+        </form>
+      </details>
 
       {error ? (
         <div className="alert error" role="alert">
@@ -164,7 +164,7 @@ export default function AdminTeacherAttendance() {
         </div>
       ) : null}
 
-      <div className="grid cols-2">
+      <div className={selectedLog ? 'grid cols-2' : undefined}>
         <div className="card">
           <h2 style={{ marginBottom: 'var(--space-md)' }}>Registros</h2>
           {loading ? (
@@ -204,13 +204,8 @@ export default function AdminTeacherAttendance() {
           )}
         </div>
 
-        <div className="card">
+        {selectedLog && <div className="card">
           <h2 style={{ marginBottom: 'var(--space-md)' }}>Detalle</h2>
-          {!selectedLog ? (
-            <p style={{ color: 'var(--text-secondary)' }}>
-              Seleccioná un registro para ver su detalle.
-            </p>
-          ) : (
             <div style={{ display: 'grid', gap: 'var(--space-sm)' }}>
               <p>
                 <strong>Docente:</strong> {selectedLog.teacher?.full_name || selectedLog.teacher?.email}
@@ -231,8 +226,7 @@ export default function AdminTeacherAttendance() {
                 <strong>Estado:</strong> {statusLabel[selectedLog.status] || selectedLog.status}
               </p>
             </div>
-          )}
-        </div>
+        </div>}
       </div>
     </section>
   )

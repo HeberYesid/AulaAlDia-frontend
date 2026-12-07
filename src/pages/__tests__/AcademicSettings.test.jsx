@@ -73,7 +73,7 @@ describe('AcademicSettings', () => {
 
     await user.click(screen.getAllByRole('button', { name: /^Editar$/i })[0])
 
-    expect(screen.getByRole('heading', { name: /Editar periodo/i })).toBeInTheDocument()
+    expect(screen.getByText('Editar periodo')).toHaveFocus()
     expect(screen.getByDisplayValue('Trimestre 1')).toBeInTheDocument()
 
     const periodNameInput = screen.getByLabelText(/Nombre del periodo/i)
@@ -111,9 +111,10 @@ describe('AcademicSettings', () => {
     render(<AcademicSettings />)
 
     expect(await screen.findByText(/configuraci.n del a.o y periodos/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Este periodo se crear. dentro del a.o escolar activo/i)
-    ).toBeInTheDocument()
+    const context = screen.getByText(/Este periodo se crear. dentro del a.o escolar activo/i)
+    expect(context).not.toBeVisible()
+    await userEvent.setup().click(screen.getByText('Nuevo periodo'))
+    expect(context).toBeVisible()
     expect(screen.getAllByText(/2026-2027/i).length).toBeGreaterThan(0)
   })
 
@@ -139,6 +140,7 @@ describe('AcademicSettings', () => {
 
     expect(await screen.findByText(/configuraci.n del a.o y periodos/i)).toBeInTheDocument()
 
+    await user.click(screen.getByText('Nuevo periodo'))
     const activeCheckbox = screen.getByRole('checkbox', { name: /Crear como periodo activo/i })
     expect(activeCheckbox).toBeChecked()
 
@@ -161,6 +163,7 @@ describe('AcademicSettings', () => {
     render(<AcademicSettings />)
 
     expect(await screen.findByText(/configuraci.n del a.o y periodos/i)).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByText('Nuevo periodo'))
     expect(
       screen.getByText(/Debes activar un a.o escolar para poder crear periodos acad.micos/i)
     ).toBeInTheDocument()

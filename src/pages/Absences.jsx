@@ -140,9 +140,8 @@ export default function Absences() {
   // Stats
   const stats = useMemo(() => {
     const total = absences.length
-    const justified = absences.filter((a) => a.justified).length
-    const unjustified = total - justified
-    return { total, justified, unjustified }
+    const unjustified = absences.filter((absence) => !absence.justified).length
+    return { total, unjustified }
   }, [absences])
 
   const handleFormChange = (e) => {
@@ -236,16 +235,7 @@ export default function Absences() {
       {/* Header */}
       <div className="card absences__header-card">
         <div className="absences__header-content">
-          <div>
-            <h1 className="absences__header-title"><span aria-hidden="true">📋 </span>Faltas de Asistencia</h1>
-            <p className="absences__header-subtitle">
-              {isTeacherOrAdmin
-                ? 'Registra y consulta las faltas de asistencia de los estudiantes.'
-                : user?.role === 'TUTOR'
-                  ? 'Consulta las faltas de asistencia de tus estudiantes.'
-                  : 'Consulta tus faltas de asistencia.'}
-            </p>
-          </div>
+          <h1 className="absences__header-title">{user?.role === 'STUDENT' ? 'Mis faltas de asistencia' : 'Faltas de asistencia'}</h1>
           {isTeacherOrAdmin && (
             <button
               className="btn primary"
@@ -376,26 +366,6 @@ export default function Absences() {
 
       {error && <Alert type="error" message={error} />}
 
-      {/* Stats */}
-      <div className="stats-grid absences__stats-grid">
-        <div className="stat-card">
-          <div className="stat-value">{stats.total}</div>
-          <div className="stat-label">Total Faltas</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value absences__stat-value--justified">
-            {stats.justified}
-          </div>
-          <div className="stat-label">Justificadas</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value absences__stat-value--unjustified">
-            {stats.unjustified}
-          </div>
-          <div className="stat-label">Injustificadas</div>
-        </div>
-      </div>
-
       {/* Filters */}
       <div className="card absences__filters-card">
         <div className="absences__filters-grid">
@@ -404,7 +374,7 @@ export default function Absences() {
             <input
               id="abs-search"
               type="text"
-              placeholder="Nombre, email o materia..."
+              placeholder={user?.role === 'STUDENT' ? 'Materia' : 'Estudiante o materia'}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -441,6 +411,7 @@ export default function Absences() {
 
       {/* Absences list */}
       <div className="card">
+        {stats.total > 0 && <p>{stats.total} registradas · {stats.unjustified} sin justificar</p>}
         {filteredAbsences.length === 0 ? (
           <div className="absences__empty-state">
             <p className="absences__empty-icon">📭</p>
@@ -461,28 +432,20 @@ export default function Absences() {
                   )}
                   <th scope="col">Materia</th>
                   <th scope="col" className="absences__th-center">Estado</th>
-                  <th scope="col">Motivo</th>
-                  <th scope="col">Registrado por</th>
-                  <th scope="col" className="absences__th-center">Acciones</th>
+                  <th scope="col">Detalle</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredAbsences.map((a) => {
                   const isExpanded = expandedId === a.id
-                  const canDelete =
-                    isTeacherOrAdmin &&
-                    (user?.role === 'ADMIN' || a.recorded_by === user?.id)
+                   const canDelete =
+                     isTeacherOrAdmin &&
+                     (user?.role === 'ADMIN' || a.recorded_by === user?.id)
+                   const studentEmail = isTeacherOrAdmin ? a.student_email_display : null
+                   const hasDetails = a.reason || a.recorded_by_name || canDelete || studentEmail
 
                   return (
-                    <tr
-                      key={a.id}
-                      className="absences__row"
-                      onClick={() => handleToggleExpand(a.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') handleToggleExpand(a.id)
-                      }}
-                      tabIndex={0}
-                    >
+                    <tr key={a.id}>
                       <td data-label="Fecha" className="absences__date-cell">
                         {new Date(a.date + 'T00:00:00').toLocaleDateString('es', {
                           day: 'numeric',
@@ -493,10 +456,6 @@ export default function Absences() {
                       {(isTeacherOrAdmin || user?.role === 'TUTOR') && (
                         <td data-label="Estudiante" className="absences__student-cell">
                           <strong>{a.student_name || '—'}</strong>
-                          <br />
-                          <span className="absences__student-email">
-                            {a.student_email_display}
-                          </span>
                         </td>
                       )}
                       <td data-label="Materia" className="absences__subject-cell">
@@ -507,44 +466,28 @@ export default function Absences() {
                           {a.justified ? 'Justificada' : 'Injustificada'}
                         </span>
                       </td>
-                      <td data-label="Motivo" className="absences__reason-cell">
-                        {a.reason
-                          ? isExpanded
-                            ? a.reason
-                            : a.reason.length > 60
-                              ? a.reason.substring(0, 60) + '...'
-                              : a.reason
-                          : '—'}
-                      </td>
-                      <td data-label="Registrado por" className="absences__recorded-by-cell">
-                        {a.recorded_by_name || '—'}
-                      </td>
-                      <td data-label="Acciones" className="absences__actions-cell">
-                        <div className="absences__actions">
-                          <button
-                            className="btn sm absences__action-btn"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleToggleExpand(a.id)
-                            }}
-                            aria-expanded={isExpanded}
-                            aria-label={isExpanded ? `Ocultar detalle de falta del ${a.date}` : `Ver detalle de falta del ${a.date}`}
-                          >
-                            {isExpanded ? 'Ocultar' : 'Ver'}
-                          </button>
-                          {canDelete && (
-                            <button
-                              className="btn sm danger absences__action-btn"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleDelete(a.id)
-                              }}
-                              title="Eliminar falta"
-                            >
-                              Eliminar
-                            </button>
-                          )}
-                        </div>
+                      <td data-label="Detalle">
+                         {hasDetails ? (
+                           <>
+                             <button
+                               type="button"
+                               className="btn sm absences__action-btn"
+                               onClick={() => handleToggleExpand(a.id)}
+                               aria-expanded={isExpanded}
+                               aria-label={`${isExpanded ? 'Ocultar' : 'Ver'} detalle de falta del ${a.date} en ${a.subject_name}`}
+                             >
+                               {isExpanded ? 'Ocultar' : 'Ver'}
+                             </button>
+                             {isExpanded && (
+                               <div className="record-details">
+                                 {studentEmail && <p>{studentEmail}</p>}
+                                 {a.reason && <p><strong>Motivo:</strong> {a.reason}</p>}
+                                 {a.recorded_by_name && <p><strong>Registrado por:</strong> {a.recorded_by_name}</p>}
+                                 {canDelete && <button type="button" className="btn sm danger" onClick={() => handleDelete(a.id)}>Eliminar falta</button>}
+                               </div>
+                             )}
+                           </>
+                        ) : '—'}
                       </td>
                     </tr>
                   )

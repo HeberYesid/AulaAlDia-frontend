@@ -41,6 +41,30 @@ describe('AdminSupportTickets', () => {
     )
   })
 
+  it('keeps the subject and status visible and reveals the full ticket message on demand', async () => {
+    const user = userEvent.setup()
+    const message = `El portal no carga en el salón. ${'El error continúa al recargar. '.repeat(5)}\nTexto final del ticket.`
+    listSupportTickets.mockResolvedValueOnce([
+      { id: 8, subject: 'Revisar acceso al portal', status: 'OPEN', message },
+    ])
+
+    render(<AdminSupportTickets />)
+
+    expect(await screen.findByText('Revisar acceso al portal')).toBeVisible()
+    expect(screen.getByText('Abierto')).toBeVisible()
+    const toggle = screen.getByText('Ver detalle')
+    const fullMessage = screen.getByText(/Texto final del ticket\./)
+    expect(fullMessage).not.toBeVisible()
+
+    await user.click(toggle)
+
+    expect(fullMessage).toBeVisible()
+    expect(fullMessage.textContent).toBe(message)
+    await user.click(toggle)
+    expect(fullMessage).not.toBeVisible()
+    expect(listSupportTickets).toHaveBeenCalledTimes(1)
+  })
+
   it('creates a new support ticket from form', async () => {
     const user = userEvent.setup()
     createSupportTicket.mockResolvedValue({
@@ -58,6 +82,8 @@ describe('AdminSupportTickets', () => {
     render(<AdminSupportTickets />)
     await screen.findByText('Error en boletines')
 
+    expect(screen.getByText('Crear ticket')).not.toBeVisible()
+    await user.click(screen.getByText('Nuevo ticket'))
     await user.type(screen.getByLabelText(/Asunto/i), 'Sincronizacion de notas')
     await user.type(
       screen.getByLabelText(/Detalle del requerimiento/i),

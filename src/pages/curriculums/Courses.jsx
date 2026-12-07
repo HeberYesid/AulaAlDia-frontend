@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { api } from "../../api/axios";
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { getApiErrorMessage } from '../../utils/apiErrorMessage';
@@ -14,7 +14,10 @@ export default function Courses() {
   const [error, setError] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const formDialogRef = useRef(null);
+  const curriculumDetailsRef = useRef(null);
+  const listTitleRef = useRef(null);
+  const deleteButtonRef = useRef(null);
   const [formData, setFormData] = useState({
     grade_level: "",
     section: "",
@@ -22,6 +25,7 @@ export default function Courses() {
     curriculum_id: "",
     is_active: true,
   });
+  const [formError, setFormError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -29,19 +33,6 @@ export default function Courses() {
   useEffect(() => {
     fetchData();
   }, []);
-
-  useEffect(() => {
-    if (!isModalOpen) return;
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape" && !submitting) {
-        closeModal();
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [isModalOpen, submitting]);
 
   const fetchData = async () => {
     try {
@@ -66,53 +57,45 @@ export default function Courses() {
       console.error(err);
       setError(getApiErrorMessage(err, {
         action: 'cargar los cursos',
-        fallback: 'No se pudieron cargar los cursos. Verifica tu institucion activa e intentalo nuevamente.',
+        fallback: 'No se pudieron cargar los cursos. Verifica tu institución activa e inténtalo de nuevo.',
       }));
     } finally {
       setLoading(false);
     }
   };
 
-  const openCreateModal = () => {
-      setFormData({
-        grade_level: "",
-        section: "",
-        display_name: "",
-        curriculum_id: "",
-        is_active: true,
-      });
-    setEditingId(null);
-    setIsModalOpen(true);
+  const openForm = (course = null) => {
+    setError(null);
+    setFormError('');
+    setFormData({
+      grade_level: course?.grade_level ?? "",
+      section: course?.section ?? "",
+      display_name: course?.display_name ?? "",
+      school_year: course?.school_year ?? null,
+      curriculum_id: "",
+      is_active: course?.is_active ?? true,
+    });
+    setEditingId(course?.id ?? null);
+    curriculumDetailsRef.current.open = false;
+    formDialogRef.current.showModal();
   };
 
-  const openEditModal = (course) => {
-      setFormData({
-        grade_level: course.grade_level || "",
-        section: course.section || "",
-        display_name: course.display_name || "",
-        school_year: course.school_year || "",
-        curriculum_id: "",
-        is_active: course.is_active,
-      });
-    setEditingId(course.id);
-    setIsModalOpen(true);
-  };
+  const handleBackdropClick = (event) => {
+    if (submitting || event.target !== event.currentTarget) return;
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-      setFormData({
-        grade_level: "",
-        section: "",
-        display_name: "",
-        curriculum_id: "",
-        is_active: true,
-      });
-    setEditingId(null);
+    const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect();
+    const { clientX, clientY } = event;
+    if (clientX < left || clientX > right || clientY < top || clientY > bottom) {
+      formDialogRef.current.close();
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+
     try {
+      setFormError('');
       setSubmitting(true);
       const payload = { ...formData };
       if (!payload.section) payload.section = null;
@@ -122,7 +105,7 @@ export default function Courses() {
         if (!payload.school_year) payload.school_year = null;
       } else {
         if (!activeSchoolYearId) {
-          setError('No se pudo crear el curso porque no hay un año académico activo. Actívalo primero en Configuración Académica.');
+          setFormError('Para crear un curso, activa primero un año académico en Configuración Académica.');
           return;
         }
         payload.school_year = activeSchoolYearId;
@@ -133,24 +116,30 @@ export default function Courses() {
       } else {
         await api.post("/api/v1/courses/courses/", payload);
       }
-      closeModal();
-      fetchData();
+      await fetchData();
+      formDialogRef.current?.close();
     } catch (err) {
       console.error(err);
-      setError(getApiErrorMessage(err, {
+      setFormError(getApiErrorMessage(err, {
         action: editingId ? 'actualizar el curso' : 'crear el curso',
         fallback: editingId
-          ? 'No se pudo actualizar el curso. Verifica grado, seccion y nombre para mostrar.'
-          : 'No se pudo crear el curso. Verifica grado, seccion y nombre para mostrar.',
+          ? 'No se pudo actualizar el curso. Revisa los datos del formulario.'
+          : 'No se pudo crear el curso. Revisa los datos del formulario.',
       }));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDeleteClick = (course) => {
+  const handleDeleteClick = (event, course) => {
     setError(null);
+    deleteButtonRef.current = event.currentTarget;
     setConfirmDelete(course);
+  };
+
+  const cancelDelete = () => {
+    setConfirmDelete(null);
+    deleteButtonRef.current?.focus();
   };
 
   const handleConfirmDelete = async () => {
@@ -161,6 +150,7 @@ export default function Courses() {
       return;
     }
 
+    listTitleRef.current?.focus();
     try {
       setDeleting(true);
       await api.delete(`/api/v1/courses/courses/${course.id}/`);
@@ -191,10 +181,10 @@ export default function Courses() {
     }
   };
 
-  const getGradeName = (id) =>
-    gradeLevels.find((g) => g.id === id)?.name || "Desconocido";
-  const getSectionName = (id) =>
-    sections.find((s) => s.id === id)?.name || "N/A";
+  const getGradeName = (course) =>
+    course.grade_level_name || gradeLevels.find((grade) => grade.id === course.grade_level)?.name || "Sin identificar";
+  const getSectionName = (course) =>
+    course.section_name || sections.find((section) => section.id === course.section)?.name || "Sin identificar";
 
   const availableCurriculums = curriculums
     .filter((curriculum) => curriculum.is_active)
@@ -204,34 +194,30 @@ export default function Courses() {
       if (curriculum.scope_type !== 'GRADE') return true;
       return String(curriculum.grade_level) === String(formData.grade_level);
     });
+  const selectedCurriculum = availableCurriculums.find(
+    (curriculum) => String(curriculum.id) === String(formData.curriculum_id)
+  );
 
   useEffect(() => {
-    if (editingId) return;
-    if (!formData.curriculum_id) return;
-
-    const selectedExists = availableCurriculums.some(
-      (curriculum) => String(curriculum.id) === String(formData.curriculum_id)
-    );
-
-    if (!selectedExists) {
+    if (formData.curriculum_id && !selectedCurriculum) {
       setFormData((prev) => ({ ...prev, curriculum_id: '' }));
     }
-  }, [availableCurriculums, editingId, formData.curriculum_id]);
+  }, [selectedCurriculum, formData.curriculum_id]);
 
   return (
-    <div className="admin-page sections-page courses-page">
+    <div className="admin-page sections-page">
       {confirmDelete && (
         <ConfirmDialog
           title="¿Eliminar curso?"
           message={`¿Estás seguro de que deseas eliminar el curso "${confirmDelete.display_name}"? Esta acción no se puede deshacer.`}
           onConfirm={handleConfirmDelete}
-          onCancel={() => setConfirmDelete(null)}
+          onCancel={cancelDelete}
         />
       )}
 
       <div className="sections-page__header">
         <h1>Gestión de Cursos</h1>
-        <button className="btn btn-primary" onClick={openCreateModal}>
+        <button type="button" className="btn btn-primary" onClick={() => openForm()} disabled={deleting}>
           Nuevo Curso
         </button>
       </div>
@@ -240,193 +226,141 @@ export default function Courses() {
 
       <div className="card sections-page__list-card">
         <div className="sections-page__list-header">
-          <h2>Listado</h2>
+          <h2 id="courses-list-title" ref={listTitleRef} tabIndex={-1}>Cursos registrados</h2>
         </div>
 
-        <div className="table-container sections-table-container">
-          <table className="table mobile-card-view sections-table courses-table">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Grado</th>
-                <th>Sección</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td data-label="Estado" colSpan="5" className="text-center">
-                    Cargando...
-                  </td>
-                </tr>
-              ) : courses.length === 0 ? (
-                <tr>
-                  <td data-label="Estado" colSpan="5" className="text-center">
-                    No hay cursos registrados.
-                  </td>
-                </tr>
-              ) : (
-                courses.map((course) => (
-                  <tr key={course.id}>
-                    <td data-label="Nombre">{course.display_name}</td>
-                    <td data-label="Grado">{getGradeName(course.grade_level)}</td>
-                    <td data-label="Sección">{course.section ? getSectionName(course.section) : "-"}</td>
-                    <td data-label="Estado">
-                      <span
-                        className={`badge ${
-                          course.is_active ? "badge-success" : "badge-secondary"
-                        }`}
-                      >
-                        {course.is_active ? "Activo" : "Inactivo"}
-                      </span>
-                    </td>
-                    <td data-label="Acciones">
-                      <div className="curriculums-table__actions">
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-primary"
-                          onClick={() => openEditModal(course)}
-                          disabled={submitting || deleting}
-                        >
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDeleteClick(course)}
-                          disabled={submitting || deleting}
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        {courses.length === 0 ? (
+          <p>{loading ? 'Cargando cursos...' : 'No hay cursos registrados.'}</p>
+        ) : (
+          <ul className="dashboard-list sections-list" role="list" aria-labelledby="courses-list-title" aria-busy={loading}>
+            {courses.map((course) => (
+              <li key={course.id}>
+                <div className="sections-list__identity">
+                  <strong>{course.display_name}</strong>
+                  <span className="dashboard-list__meta">{course.is_active ? 'Activo' : 'Inactivo'}</span>
+                </div>
+                <div className="sections-list__actions">
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    aria-label={`Editar curso ${course.display_name}`}
+                    onClick={() => openForm(course)}
+                    disabled={deleting}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    aria-label={`Eliminar curso ${course.display_name}`}
+                    onClick={(event) => handleDeleteClick(event, course)}
+                    disabled={deleting}
+                  >
+                    Eliminar
+                  </button>
+                </div>
+                <details className="sections-list__details">
+                  <summary className="disclosure-label" aria-label={`Ver detalle del curso ${course.display_name}`}>Ver detalle</summary>
+                  <span className="dashboard-list__meta">Grado: {getGradeName(course)}</span>
+                  <span className="dashboard-list__meta">{course.section ? `Sección: ${getSectionName(course)}` : 'Sin sección'}</span>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {isModalOpen && (
-        <div className="sections-modal-backdrop" onClick={!submitting ? closeModal : undefined}>
-          <div
-            className="sections-modal modal-responsive"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="courses-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="courses-modal-title">{editingId ? "Editar Curso" : "Nuevo Curso"}</h2>
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label>Nombre para Mostrar (ej. 6A)</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={formData.display_name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, display_name: e.target.value })
-                  }
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Grado</label>
-                <select
-                  className="form-control"
-                  value={formData.grade_level}
-                  onChange={(e) =>
-                    setFormData({ ...formData, grade_level: e.target.value })
-                  }
-                  required
-                >
-                  <option value="">Seleccione un grado</option>
-                  {gradeLevels.map((gl) => (
-                    <option key={gl.id} value={gl.id}>
-                      {gl.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Sección (Opcional)</label>
-                <select
-                  className="form-control"
-                  value={formData.section}
-                  onChange={(e) =>
-                    setFormData({ ...formData, section: e.target.value })
-                  }
-                >
-                  <option value="">Ninguna</option>
-                  {sections.map((sec) => (
-                    <option key={sec.id} value={sec.id}>
-                      {sec.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Malla Curricular (Opcional)</label>
-                <select
-                  className="form-control"
-                  value={formData.curriculum_id}
-                  onChange={(e) =>
-                    setFormData({ ...formData, curriculum_id: e.target.value })
-                  }
-                >
-                  <option value="">
-                    {editingId ? "Mantener malla actual" : "Sin malla"}
-                  </option>
-                  {availableCurriculums.map((curriculum) => (
-                    <option key={curriculum.id} value={curriculum.id}>
-                      {curriculum.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="curriculum-subjects-form-group__hint" style={{ marginTop: '0.4rem' }}>
-                  {editingId
-                    ? 'Si eliges una malla, se reemplazará la malla actual del curso.'
-                    : 'Si seleccionas una malla, el curso se crea con sus materias automáticamente.'}
-                </p>
-              </div>
-              <div className="form-group sections-modal__checkbox-group">
-                <label className="sections-modal__checkbox" htmlFor="course-active-checkbox">
-                  <span>Activo</span>
-                  <input
-                    id="course-active-checkbox"
-                    type="checkbox"
-                    checked={formData.is_active}
-                    onChange={(e) =>
-                      setFormData({ ...formData, is_active: e.target.checked })
-                    }
-                  />
-                </label>
-              </div>
-              <div className="sections-modal__actions">
-                <button
-                  type="submit"
-                  className="btn sections-modal__save"
-                  disabled={submitting}
-                >
-                  {submitting ? "Guardando..." : "Guardar"}
-                </button>
-                <button
-                  type="button"
-                  className="btn sections-modal__cancel"
-                  onClick={closeModal}
-                  disabled={submitting}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
+      <dialog
+        ref={formDialogRef}
+        className="sections-modal modal-responsive"
+        aria-labelledby="courses-modal-title"
+        onCancel={(event) => { if (submitting) event.preventDefault(); }}
+        onClick={handleBackdropClick}
+      >
+        <h2 id="courses-modal-title">{editingId ? "Editar Curso" : "Nuevo Curso"}</h2>
+        <form onSubmit={handleSubmit}>
+          {formError && <div className="alert alert-danger sections-modal__error" role="alert">{formError}</div>}
+          <div className="form-group">
+            <label htmlFor="course-name">Nombre del curso</label>
+            <input
+              id="course-name"
+              type="text"
+              className="form-control"
+              placeholder="Ej.: 6A"
+              value={formData.display_name}
+              onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
+              required
+            />
           </div>
-        </div>
-      )}
+          <div className="form-group">
+            <label htmlFor="course-grade">Grado</label>
+            <select
+              id="course-grade"
+              className="form-control"
+              value={formData.grade_level}
+              onChange={(e) => setFormData({ ...formData, grade_level: e.target.value })}
+              required
+            >
+              <option value="">Selecciona un grado</option>
+              {gradeLevels.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="course-section">Sección (opcional)</label>
+            <select
+              id="course-section"
+              className="form-control"
+              value={formData.section}
+              onChange={(e) => setFormData({ ...formData, section: e.target.value })}
+            >
+              <option value="">Sin sección</option>
+              {sections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
+            </select>
+          </div>
+          <div className="form-group sections-modal__checkbox-group">
+            <label className="sections-modal__checkbox" htmlFor="course-active-checkbox">
+              <span>Activo</span>
+              <input
+                id="course-active-checkbox"
+                type="checkbox"
+                checked={formData.is_active}
+                onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+              />
+            </label>
+          </div>
+          <details className="form-group" ref={curriculumDetailsRef}>
+            <summary className="disclosure-label">Malla curricular (opcional)</summary>
+            <label className="sr-only" htmlFor="course-curriculum">Malla curricular</label>
+            <select
+              id="course-curriculum"
+              className="form-control"
+              aria-describedby="course-curriculum-note"
+              value={formData.curriculum_id}
+              onChange={(e) => setFormData({ ...formData, curriculum_id: e.target.value })}
+            >
+              <option value="">{editingId ? 'Mantener malla actual' : 'Sin malla'}</option>
+              {availableCurriculums.map((curriculum) => <option key={curriculum.id} value={curriculum.id}>{curriculum.name}</option>)}
+            </select>
+            <p id="course-curriculum-note" className="dashboard-list__meta">
+              {editingId ? 'Elegir otra malla reemplaza las materias del curso al guardar.' : 'Si eliges una malla, sus materias se añadirán al curso al guardarlo.'}
+            </p>
+          </details>
+          {selectedCurriculum && (
+            <p className="form-group dashboard-list__meta">
+              {editingId ? 'Malla que reemplazará a la actual:' : 'Malla seleccionada:'}{' '}
+              {selectedCurriculum.name}
+            </p>
+          )}
+          <div className="sections-modal__actions">
+            <button type="submit" className="btn sections-modal__save" disabled={submitting || loading}>
+              {submitting ? 'Guardando...' : 'Guardar'}
+            </button>
+            <button type="button" className="btn sections-modal__cancel" onClick={() => formDialogRef.current.close()} disabled={submitting}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

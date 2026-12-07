@@ -94,12 +94,11 @@ export default function MyTeacherAttendanceHistory() {
     <section className="fade-in" style={{ display: 'grid', gap: 'var(--space-lg)' }}>
       <div className="card">
         <h1 style={{ marginBottom: 'var(--space-sm)' }}>Mi Historial de Asistencia</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          Revisá tus entradas y salidas registradas por día laborable.
-        </p>
       </div>
 
-      <form className="card" onSubmit={handleSubmit}>
+      <details className="card card--static">
+        <summary className="disclosure-label">Filtros</summary>
+        <form onSubmit={handleSubmit}>
         <div className="grid cols-4">
           <div className="form-group">
             <label htmlFor="my-attendance-date-from">Desde</label>
@@ -155,7 +154,8 @@ export default function MyTeacherAttendanceHistory() {
             Filtrar
           </button>
         </div>
-      </form>
+        </form>
+      </details>
 
       {error ? (
         <div className="alert error" role="alert">
@@ -163,7 +163,7 @@ export default function MyTeacherAttendanceHistory() {
         </div>
       ) : null}
 
-      <div className="grid cols-2">
+      <div className={selectedLog ? 'grid cols-2' : undefined}>
         <div className="card">
           <h2 style={{ marginBottom: 'var(--space-md)' }}>Registros</h2>
           {loading ? (
@@ -201,13 +201,8 @@ export default function MyTeacherAttendanceHistory() {
           )}
         </div>
 
-        <div className="card">
+        {selectedLog && <div className="card">
           <h2 style={{ marginBottom: 'var(--space-md)' }}>Detalle</h2>
-          {!selectedLog ? (
-            <p style={{ color: 'var(--text-secondary)' }}>
-              Seleccioná un registro para ver su detalle.
-            </p>
-          ) : (
             <div style={{ display: 'grid', gap: 'var(--space-sm)' }}>
               <p>
                 <strong>Fecha laboral:</strong> {selectedLog.working_date}
@@ -222,8 +217,7 @@ export default function MyTeacherAttendanceHistory() {
                 <strong>Estado:</strong> {statusLabel[selectedLog.status] || selectedLog.status}
               </p>
             </div>
-          )}
-        </div>
+        </div>}
       </div>
     </section>
   )

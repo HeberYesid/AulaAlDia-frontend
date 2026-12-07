@@ -123,9 +123,9 @@ describe('TeacherEvaluations page', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders aggregated report for teacher role', async () => {
+  it.each(['TEACHER', 'ADMIN'])('keeps the subject summary visible and reveals details on demand for %s', async (role) => {
     mockUseAuth.mockReturnValue({
-      user: { id: 20, role: 'TEACHER' },
+      user: { id: 20, role },
     })
 
     api.get.mockResolvedValueOnce({
@@ -155,19 +155,30 @@ describe('TeacherEvaluations page', () => {
         ],
       },
     })
+    if (role === 'ADMIN') api.get.mockResolvedValueOnce({ data: [] })
 
+    const user = userEvent.setup()
     renderPage()
 
-    await waitFor(() => {
-      expect(screen.getByText(/resultados agregados por materia/i)).toBeInTheDocument()
-    })
+    const reportCard = within(await screen.findByRole('article'))
+    expect(reportCard.getByText('Matemáticas')).toBeVisible()
+    expect(reportCard.getByText('3')).toBeVisible()
+    expect(reportCard.getByText('4.33')).toBeVisible()
+    const question = reportCard.getByText('Claridad al explicar')
+    const comment = reportCard.getByText('Excelente trato.')
+    expect(question).not.toBeVisible()
+    expect(comment).not.toBeVisible()
 
-    const reportCard = screen.getByRole('article')
-    expect(within(reportCard).getByText('Matemáticas')).toBeInTheDocument()
-    expect(within(reportCard).getByText('Excelente trato.')).toBeInTheDocument()
-    expect(within(reportCard).getByText('Respuestas')).toBeInTheDocument()
-    expect(within(reportCard).getByText('3')).toBeInTheDocument()
-    expect(within(reportCard).getByText('Claridad al explicar')).toBeInTheDocument()
+    const toggle = reportCard.getByText('Preguntas y comentarios', { exact: true })
+    await user.click(toggle)
+
+    expect(question).toBeVisible()
+    expect(reportCard.getByText('4.66')).toBeVisible()
+    expect(comment).toBeVisible()
+
+    await user.click(toggle)
+    expect(question).not.toBeVisible()
+    expect(comment).not.toBeVisible()
   })
 
   it('allows admin to create and toggle questions', async () => {
@@ -250,9 +261,7 @@ describe('TeacherEvaluations page', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await waitFor(() => {
-      expect(screen.getByText(/configuración de preguntas/i)).toBeInTheDocument()
-    })
+    await user.click(await screen.findByText('Configurar preguntas'))
 
     await user.type(screen.getByLabelText(/^pregunta$/i), '¿Te sentiste acompañado?')
     await user.selectOptions(screen.getByLabelText(/tipo/i), 'TEXT')

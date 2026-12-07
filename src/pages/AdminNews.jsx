@@ -179,13 +179,9 @@ export default function AdminNews() {
   return (
     <div className="page-container admin-news-page">
       <div className="admin-news__shell">
-        <header className="admin-news__hero card">
+        <header className="admin-news__hero card card--static">
           <div className="admin-news__hero-copy">
-            <p className="admin-news__eyebrow">Novedades institucionales</p>
             <h1 className="admin-news__title">Publicaciones institucionales</h1>
-            <p className="admin-news__subtitle">
-              Crea anuncios y eventos desde una sola vista. Ambos comparten audiencia, markdown y flujo de creación.
-            </p>
           </div>
 
           <div className="admin-news__hero-actions">
@@ -194,24 +190,18 @@ export default function AdminNews() {
             </button>
           </div>
 
-          <div className="admin-news__stats" aria-label="Resumen de publicaciones">
-            <article className="admin-news__stat">
-              <span className="admin-news__stat-value">{feedItems.length}</span>
-              <span className="admin-news__stat-label">Publicaciones visibles</span>
-            </article>
-            <article className="admin-news__stat">
-              <span className="admin-news__stat-value">{announcementCount}</span>
-              <span className="admin-news__stat-label">Anuncios</span>
-            </article>
-            <article className="admin-news__stat">
-              <span className="admin-news__stat-value">{eventCount}</span>
-              <span className="admin-news__stat-label">Eventos programados</span>
-            </article>
-          </div>
         </header>
 
         <Alert type="error" message={error} />
         <Alert type="success" message={success} />
+        {feedItems.length > 0 && (
+          <details className="card card--static">
+            <summary className="disclosure-label">Resumen de publicaciones</summary>
+            <p>
+              {announcementCount} {announcementCount === 1 ? 'anuncio' : 'anuncios'} · {eventCount} {eventCount === 1 ? 'evento' : 'eventos'}
+            </p>
+          </details>
+        )}
         {isModalOpen && (
           <div
             className="admin-news__modal-backdrop"

@@ -48,7 +48,7 @@ const ConversationList = ({
     return (
         <aside className="msg-sidebar" aria-label="Lista de conversaciones">
             <div className="msg-sidebar-header">
-                <h2 className="msg-sidebar-title">Mensajes</h2>
+                <h1 className="msg-sidebar-title">Mensajes</h1>
                 <button
                     className="msg-new-chat-btn"
                     onClick={onNewChat}
@@ -61,7 +61,7 @@ const ConversationList = ({
                 </button>
             </div>
 
-            <div className="msg-sidebar-search">
+            {conversations.length > 1 && <div className="msg-sidebar-search">
                 <Search size={16} className="msg-sidebar-search-icon" />
                 <input
                     type="text"
@@ -84,7 +84,7 @@ const ConversationList = ({
                         ×
                     </button>
                 )}
-            </div>
+            </div>}
 
             <ul className="msg-conversation-list" role="list" aria-label="Conversaciones" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 {filteredConversations.length === 0 && (

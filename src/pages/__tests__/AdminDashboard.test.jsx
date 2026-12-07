@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AdminDashboard from '../AdminDashboard';
 import { api } from '../../api/axios';
@@ -39,11 +40,10 @@ describe('AdminDashboard page', () => {
     expect(screen.getByText('Cargando panel de administrador...')).toBeInTheDocument();
   });
 
-  it('renders admin dashboard data correctly when all requests succeed', async () => {
+  it('shows operational shortcuts while keeping academic indicators on demand', async () => {
     api.get.mockImplementation((url) => {
-      // Check dashboard URL before subjects (since it also contains /subjects/)
-      if (url.includes('/dashboard/')) {
-        return Promise.resolve({ data: { aggregates: { total_submitted_results: 5, total_graded_results: 5, avg_score: 4.5, avg_grade: 4.5 } } });
+      if (url.includes('/dashboard-batch/')) {
+        return Promise.resolve({ data: [{ subject_id: 1, aggregates: { avg_grade: 4.5 } }] });
       }
       if (url.includes('/subjects/')) return Promise.resolve({ data: { results: [{ id: 1, name: 'Math', enrollments_count: 10 }] } });
       if (url.includes('/absences/')) return Promise.resolve({ data: [] });
@@ -58,35 +58,10 @@ describe('AdminDashboard page', () => {
 
     renderComponent();
 
-    await waitFor(() => {
-      expect(screen.getByText('Math')).toBeInTheDocument();
-    });
-  });
-
-  it('renders five stat cards in dashboard stats grid', async () => {
-    api.get.mockImplementation((url) => {
-      if (url.includes('/dashboard/')) {
-        return Promise.resolve({ data: { aggregates: { total_submitted_results: 5, total_graded_results: 5, avg_score: 4.5, avg_grade: 4.5 } } });
-      }
-      if (url.includes('/subjects/')) return Promise.resolve({ data: { results: [{ id: 1, name: 'Math', enrollments_count: 10 }] } });
-      if (url.includes('/absences/')) return Promise.resolve({ data: [] });
-      if (url.includes('/observations/')) return Promise.resolve({ data: [] });
-      if (url.includes('/notifications/')) return Promise.resolve({ data: [] });
-      if (url.includes('/calendar/all_events/')) return Promise.resolve({ data: [] });
-      if (url.includes('/announcements/')) return Promise.resolve({ data: [] });
-      if (url.includes('/academic-periods/')) return Promise.resolve({ data: [] });
-      if (url.includes('/academic-settings/')) return Promise.resolve({ data: { period_scheme: 'SEMESTER', min_grade: '1.0', max_grade: '5.0' } });
-      return Promise.reject(new Error('not mocked: ' + url));
-    });
-
-    const { container } = renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByText('Math')).toBeInTheDocument();
-    });
-
-    const statCards = container.querySelectorAll('.stats-grid .stat-card');
-    expect(statCards).toHaveLength(5);
+    expect(await screen.findByRole('link', { name: 'Gestionar materias' })).toHaveAttribute('href', '/subjects');
+    expect(screen.getByText('Math · 4.50')).not.toBeVisible();
+    await userEvent.setup().click(screen.getByText('Indicadores académicos'));
+    expect(screen.getByText('Math · 4.50')).toBeVisible();
   });
 
   it('renders blocks with partial errors gracefully', async () => {
@@ -104,9 +79,11 @@ describe('AdminDashboard page', () => {
 
     renderComponent();
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/algunas secciones no se pudieron actualizar/i);
-    });
+    expect(await screen.findByText('Algunas secciones no se pudieron actualizar.')).toBeVisible();
+    const error = screen.getByText(/cargar las materias/i);
+    expect(error).not.toBeVisible();
+    await userEvent.setup().click(screen.getByText('Indicadores académicos'));
+    expect(error).toBeVisible();
   });
 
   it('shows absences and observer totals for active period', async () => {
@@ -203,18 +180,9 @@ describe('AdminDashboard page', () => {
 
     renderComponent();
 
-    await waitFor(() => {
-      expect(screen.getByText('Ausencias')).toBeInTheDocument();
-      expect(screen.getByText('Observador')).toBeInTheDocument();
-    });
-
-    const absencesCard = screen.getByRole('link', { name: 'Ir al módulo de asistencia' });
-    const observerCard = screen.getByRole('link', { name: 'Ir al observador' });
-
-    const absencesText = (absencesCard.textContent || '').replace(/\s+/g, ' ');
-    const observerText = (observerCard.textContent || '').replace(/\s+/g, ' ');
-
-    expect(absencesText).toContain('Hay un total de 1 ausencias en este periodo.');
-    expect(observerText).toContain('Hay un total de 1 observaciones en este periodo.');
+    const absences = await screen.findByRole('link', { name: 'Faltas de asistencia' });
+    const observer = screen.getByRole('link', { name: 'Observador' });
+    expect(within(absences.closest('li')).getByText('1 en este período')).toBeVisible();
+    expect(within(observer.closest('li')).getByText('1 en este período')).toBeVisible();
   });
 });

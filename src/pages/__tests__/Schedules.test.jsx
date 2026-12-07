@@ -73,9 +73,7 @@ describe('Schedules page', () => {
 
     expect(screen.getByRole('heading', { name: /horarios/i })).toBeInTheDocument()
     expect(screen.getByText(/No hay horario cargado/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Solo lectura\. La edición de horarios está habilitada únicamente para ADMIN\./i)
-    ).toBeInTheDocument()
+    expect(screen.queryByText('Nueva franja')).not.toBeInTheDocument()
   })
 
   it('shows tutor linked-student selector', async () => {
@@ -123,6 +121,8 @@ describe('Schedules page', () => {
     )
 
     renderPage()
+    expect(screen.getByText('Guardar franja')).not.toBeVisible()
+    fireEvent.click(screen.getByText('Nueva franja'))
     fireEvent.click(screen.getByRole('button', { name: /guardar franja/i }))
 
     await waitFor(() => {

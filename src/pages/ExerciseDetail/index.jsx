@@ -98,7 +98,6 @@ export default function ExerciseDetailPage() {
           </Link>
         </p>
         <h1 style={{ marginBottom: 'var(--space-xs)' }}>{exercise.name}</h1>
-        <p className="subject-hero__meta">{subject.name} ({subject.code})</p>
         <p className="notice" style={{ marginTop: 'var(--space-sm)' }}>{buildDeadlineLabel(exercise)}</p>
         {exercise.description ? (
           <p style={{ marginTop: 'var(--space-md)', color: 'var(--text-secondary)' }}>{exercise.description}</p>
@@ -125,7 +124,6 @@ export default function ExerciseDetailPage() {
         <TeacherSubmissionsSection results={results} />
       ) : (
         <StudentSubmissionSection
-          exercise={exercise}
           myResult={myResult}
           onSubmit={handleStudentSubmit}
         />

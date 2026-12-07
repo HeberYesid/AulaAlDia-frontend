@@ -338,7 +338,7 @@ export default function NotificationBell({ sidebarMode = false, collapsed = fals
                     <div className="notification-bell__item-head">
                       <strong className="notification-bell__item-title">{notification.title}</strong>
                       {!notification.is_read && (
-                        <span aria-hidden="true" className="notification-bell__item-dot"></span>
+                        <span className="notification-bell__item-time">Sin leer</span>
                       )}
                     </div>
                     <p className="notification-bell__item-message">

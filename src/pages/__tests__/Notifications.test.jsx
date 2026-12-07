@@ -63,8 +63,10 @@ describe('Notifications page', () => {
     await waitFor(() => {
       expect(screen.getByText('Tienes 1 notificación sin leer')).toBeInTheDocument();
       expect(screen.getByText('New Grade')).toBeInTheDocument();
-      expect(screen.getByText('Meeting tomorrow')).toBeInTheDocument();
     });
+    expect(screen.getByText('Meeting tomorrow')).not.toBeVisible();
+    await userEvent.setup().click(screen.getByText('New Event'));
+    expect(screen.getByText('Meeting tomorrow')).toBeVisible();
   });
 
   it('allows marking a notification as read/unread', async () => {
@@ -89,8 +91,12 @@ describe('Notifications page', () => {
     await waitFor(() => {
       expect(screen.getByText('New Grade')).toBeInTheDocument();
     });
-    
-    const markBtn = screen.getByRole('button', { name: /Marcar como leída/i });
+
+    const notification = screen.getByText('New Grade');
+    expect(within(notification.closest('li')).getByText(/Sin leer ·/)).toBeVisible();
+    expect(screen.getByText('Marcar como leída')).not.toBeVisible();
+    await user.click(notification);
+    const markBtn = screen.getByRole('button', { name: 'Marcar como leída' });
     await user.click(markBtn);
     
     expect(api.patch).toHaveBeenCalledWith('/api/v1/courses/notifications/1/', { is_read: true });
@@ -134,7 +140,8 @@ describe('Notifications page', () => {
       expect(screen.getByText('Note 1')).toBeInTheDocument();
     });
     
-    const deleteBtn = screen.getByRole('button', { name: /Eliminar notificación/i });
+    await user.click(screen.getByText('Note 1'));
+    const deleteBtn = screen.getByRole('button', { name: 'Eliminar notificación: Note 1' });
     await user.click(deleteBtn);
     
     // confirm dialog

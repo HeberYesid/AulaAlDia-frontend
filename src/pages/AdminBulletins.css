@@ -116,6 +116,26 @@
   border-left: 4px solid var(--primary);
 }
 
+.admin-bulletins__detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-sm);
+  margin-block: var(--space-md);
+  overflow-wrap: anywhere;
+}
+
+.admin-bulletins__detail-meta dt {
+  font-weight: 600;
+}
+
+.admin-bulletins__detail-meta dd {
+  margin: 0;
+}
+
+.admin-bulletins__entries {
+  contain: inline-size;
+}
+
 .admin-bulletins__detail-stack {
   display: grid;
   gap: var(--space-md);
@@ -160,6 +180,36 @@
 }
 
 @media (max-width: 768px) {
+  .admin-bulletins__list {
+    min-width: 0;
+  }
+
+  .admin-bulletins__list > :is(thead, tbody) > tr > :is(th, td) {
+    padding: var(--space-sm) var(--space-xs);
+    white-space: normal;
+  }
+
+  .admin-bulletins__list > thead > tr > th:first-child,
+  .admin-bulletins__list > tbody > tr > :is(td:nth-child(2), td:nth-child(3)) {
+    white-space: nowrap;
+  }
+
+  .admin-bulletins__list > tbody > tr > td:first-child {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-bulletins__detail-card {
+    margin-inline: 0;
+  }
+
+  .admin-bulletins__entries .table {
+    min-width: 0;
+  }
+
+  .admin-bulletins__entries .table :is(th, td) {
+    padding: var(--space-sm) var(--space-xs);
+  }
+
   .admin-bulletins__action-group {
     display: flex;
     width: 100%;
@@ -168,5 +218,6 @@
 
   .admin-bulletins__action-group .btn {
     flex: 1 1 auto;
+    padding-inline: var(--space-xs);
   }
 }

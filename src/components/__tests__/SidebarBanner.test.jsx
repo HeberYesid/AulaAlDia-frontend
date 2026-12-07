@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import SidebarBanner from '../SidebarBanner'
 import { api } from '../../api/axios'
 
@@ -40,31 +41,25 @@ describe('SidebarBanner', () => {
       }
 
       if (url === '/api/v1/courses/announcements/') {
-        return Promise.resolve({ data: [] })
+        return Promise.resolve({ data: [{ id: 2, is_active: true, title: 'Aviso de prueba', content: 'Detalles del aviso' }] })
       }
 
       return Promise.reject(new Error(`Unexpected url: ${url}`))
     })
 
     const user = userEvent.setup()
-    render(<SidebarBanner />)
-    // JSDOM does not implement the dialog top layer. Browser checks cover focus and dismissal.
-    const dialog = document.querySelector('dialog')
-    dialog.showModal = () => dialog.setAttribute('open', '')
+    render(<MemoryRouter><SidebarBanner /></MemoryRouter>)
 
-    await waitFor(() => {
-      expect(api.get).toHaveBeenCalledTimes(2)
-    })
-
-    expect(screen.queryByText('Evento recién creado')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /abrir novedades/i }))
-
-    await waitFor(() => {
-      expect(api.get).toHaveBeenCalledTimes(4)
-    })
-
-    expect(screen.getByText('Evento recién creado')).toBeInTheDocument()
+    const summary = screen.getByText('Comunicados y próximos eventos')
+    expect(api.get).not.toHaveBeenCalled()
+    await user.click(summary)
+    expect(await screen.findByText('No hay eventos próximos.')).toBeVisible()
+    await user.click(screen.getByText('Aviso de prueba'))
+    expect(screen.getByText('Detalles del aviso')).toBeVisible()
+    expect(allEventsRequestCount).toBe(1)
+    await user.click(summary)
+    await user.click(summary)
+    await waitFor(() => expect(screen.getByText('Evento recién creado')).toBeVisible())
     expect(allEventsRequestCount).toBe(2)
   })
 })

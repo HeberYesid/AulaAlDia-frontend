@@ -1,20 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import StatusBadge from '../../components/StatusBadge'
 import { getApiErrorMessage } from '../../utils/apiErrorMessage'
 
-export default function StudentSubmissionSection({ exercise, myResult, onSubmit }) {
+export default function StudentSubmissionSection({ myResult, onSubmit }) {
   const [submissionFile, setSubmissionFile] = useState(null)
   const [submissionText, setSubmissionText] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-
-  const dueLabel = useMemo(() => {
-    if (!exercise?.deadline) return 'Sin fecha límite'
-    const dateLabel = new Date(exercise.deadline).toLocaleString('es-CO')
-    if (exercise.deadline_status === 'OVERDUE') return `Vencido · ${dateLabel}`
-    if (exercise.deadline_status === 'URGENT') return `Próximo a vencer · ${dateLabel}`
-    return `Entrega: ${dateLabel}`
-  }, [exercise])
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -51,8 +43,7 @@ export default function StudentSubmissionSection({ exercise, myResult, onSubmit 
 
   return (
     <div className="card card--static" style={{ margin: 0 }}>
-      <h3>Tu entrega</h3>
-      <p className="notice" style={{ marginTop: 'var(--space-xs)' }}>{dueLabel}</p>
+      <h2>Tu entrega</h2>
 
       {myResult ? (
         <div style={{ margin: 'var(--space-md) 0' }}>

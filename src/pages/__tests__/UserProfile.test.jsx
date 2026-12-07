@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import UserProfile from '../UserProfile'
 import { renderWithProviders } from '../../test/utils'
@@ -25,10 +25,6 @@ vi.mock('../../api/axios', () => ({
   },
   AUTH_INVALIDATED_EVENT: 'aulaaldia:auth-invalidated',
   setApiActiveTenantId: vi.fn()
-}))
-
-vi.mock('../../components/AppTour', () => ({
-  resetTour: vi.fn()
 }))
 
 vi.mock('../../utils/toast', () => ({
@@ -76,14 +72,41 @@ describe('UserProfile Component', () => {
     })
   })
 
-  it('renders user profile information', async () => {
+  it.each([
+    ['STUDENT', 'Estudiante'],
+    ['TEACHER', 'Profesor'],
+    ['TUTOR', 'Acudiente'],
+    ['ADMIN', 'Administrador'],
+  ])('shows identity and the relevant actions first for %s', async (role, roleLabel) => {
+    api.get.mockResolvedValueOnce({ data: { ...mockUser, role, is_verified: true } })
     renderWithProviders(<UserProfile />)
-    
-    await waitFor(() => {
-      expect(screen.getByText('Mi Perfil')).toBeInTheDocument()
-      expect(screen.getByText('Test User')).toBeInTheDocument()
-      expect(screen.getByText('test@example.com')).toBeInTheDocument()
-    })
+
+    expect(await screen.findByRole('heading', { name: 'Mi Perfil' })).toBeVisible()
+    expect(screen.getByText('Test User')).toBeVisible()
+    expect(screen.getByText('test@example.com')).toBeVisible()
+    expect(screen.getByText(roleLabel, { selector: 'dd' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeVisible()
+
+    for (const name of ['Cambiar contraseña', 'Tiempo de sesión', 'Datos de la cuenta', 'Apariencia', 'Recorrido guiado']) {
+      const summary = screen.getByText(name, { selector: 'summary' })
+      expect(summary).toBeVisible()
+      expect(summary.closest('details')).not.toHaveAttribute('open')
+    }
+    expect(screen.queryByText('Tu contraseña está segura.', { exact: false })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Contraseña actual')).not.toBeVisible()
+    expect(screen.getByLabelText('Tiempo de inactividad (minutos)')).not.toBeVisible()
+    expect(screen.getByText('Verificado')).not.toBeVisible()
+    expect(screen.getByText(/Actualmente: Modo/)).not.toBeVisible()
+    expect(screen.getByText('Iniciar recorrido')).not.toBeVisible()
+
+    const invite = screen.queryByText('Invitar acudiente', { selector: 'summary' })
+    if (role === 'STUDENT') {
+      expect(invite).toBeVisible()
+      expect(screen.getByLabelText('Correo del acudiente')).not.toBeVisible()
+    } else {
+      expect(invite).not.toBeInTheDocument()
+      expect(api.get).not.toHaveBeenCalledWith('/api/v1/auth/student-tutor-invitation/')
+    }
   })
 
   it('allows updating profile information', async () => {
@@ -124,7 +147,7 @@ describe('UserProfile Component', () => {
     await waitFor(() => expect(screen.queryByText(/cargando perfil/i)).not.toBeInTheDocument())
     
     // Open password form
-    await user.click(screen.getByRole('button', { name: /^Cambiar$/i }))
+    await user.click(screen.getByText('Cambiar contraseña', { selector: 'summary' }))
     
     // Type mismatched passwords
     const newPassInput = screen.getByLabelText(/^Nueva Contraseña$/i)
@@ -140,6 +163,50 @@ describe('UserProfile Component', () => {
     
     expect(screen.getByText(/las contraseñas no coinciden/i)).toBeInTheDocument()
     expect(api.post).not.toHaveBeenCalled()
+
+    const summary = screen.getByText('Cambiar contraseña', { selector: 'summary' })
+    await user.click(summary)
+    await user.click(summary)
+    expect(currentPassInput).toHaveValue('')
+    expect(newPassInput).toHaveValue('')
+    expect(confirmPassInput).toHaveValue('')
+  })
+
+  it('closes the session settings after saving and shows the saved value on reopening', async () => {
+    const user = userEvent.setup()
+    api.patch.mockResolvedValueOnce({ data: { ...mockUser, session_timeout: 60 } })
+    renderWithProviders(<UserProfile />)
+
+    const summary = await screen.findByText('Tiempo de sesión', { selector: 'summary' })
+    const settings = within(summary.closest('details'))
+    await user.click(summary)
+    const duration = settings.getByRole('spinbutton', { name: 'Tiempo de inactividad (minutos)' })
+    await user.clear(duration)
+    await user.type(duration, '60')
+    await user.click(settings.getByRole('button', { name: 'Guardar' }))
+
+    expect(api.patch).toHaveBeenCalledWith('/api/v1/auth/profile/', { session_timeout: 60 })
+    expect(await screen.findByText('Tiempo de sesión actualizado correctamente')).toBeVisible()
+    expect(duration).not.toBeVisible()
+    expect(summary).toHaveFocus()
+    await user.click(summary)
+    expect(duration).toHaveValue(60)
+  })
+
+  it('shows a linked caregiver as a status and reveals their name and email on demand', async () => {
+    const user = userEvent.setup()
+    api.get.mockResolvedValueOnce({ data: mockUser }).mockResolvedValueOnce({
+      data: { has_tutor: true, tutor: { name: 'Ana Pérez', email: 'ana@example.com' } },
+    })
+    renderWithProviders(<UserProfile />)
+
+    const summary = await screen.findByText('Acudiente vinculado', { selector: 'summary' })
+    const email = screen.getByText('ana@example.com')
+    expect(email).not.toBeVisible()
+    await user.click(summary)
+    expect(screen.getByText('Ana Pérez')).toBeVisible()
+    expect(email).toBeVisible()
+    expect(screen.queryByLabelText('Correo del acudiente')).not.toBeInTheDocument()
   })
 
   it('allows a student to invite a caregiver', async () => {
@@ -171,12 +238,13 @@ describe('UserProfile Component', () => {
 
     renderWithProviders(<UserProfile />)
 
-    await waitFor(() => expect(screen.getByText('Invitar Acudiente')).toBeInTheDocument())
+    const invite = await screen.findByText('Invitar acudiente', { selector: 'summary' })
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/v1/auth/my-tenants/'))
     expect(api.refreshToken).toHaveBeenCalledWith('fake-refresh-token')
 
+    await user.click(invite)
     await user.type(screen.getByLabelText(/correo del acudiente/i), 'caregiver@example.com')
-    await user.click(screen.getByRole('button', { name: /enviar invitacion/i }))
+    await user.click(screen.getByRole('button', { name: /enviar invitación/i }))
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/api/v1/auth/student-tutor-invitation/', {

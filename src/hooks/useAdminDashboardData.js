@@ -152,7 +152,6 @@ export default function useAdminDashboardData() {
   const [notifications, setNotifications] = useState([])
   const [upcomingEvents, setUpcomingEvents] = useState([])
   const [academicPeriods, setAcademicPeriods] = useState([])
-  const [academicSettings, setAcademicSettings] = useState(null)
   const [blockErrors, setBlockErrors] = useState({})
 
   const loadDashboard = useCallback(async () => {
@@ -170,7 +169,6 @@ export default function useAdminDashboardData() {
         notificationsResult,
         calendarResult,
         periodsResult,
-        settingsResult,
       ] = await Promise.allSettled([
         api.get('/api/v1/courses/subjects/'),
         api.get('/api/v1/courses/absences/'),
@@ -178,7 +176,6 @@ export default function useAdminDashboardData() {
         api.get('/api/v1/courses/notifications/'),
         api.get('/api/v1/courses/calendar/all_events/'),
         api.get('/api/v1/courses/academic-periods/'),
-        api.get('/api/v1/courses/academic-settings/'),
       ])
 
       if (subjectsResult.status === 'fulfilled') {
@@ -255,17 +252,6 @@ export default function useAdminDashboardData() {
         setAcademicPeriods([])
       }
 
-      if (settingsResult.status === 'fulfilled') {
-        setAcademicSettings(settingsResult.value.data || null)
-      } else {
-        nextBlockErrors.academicSettings = getDashboardBlockErrorMessage(
-          settingsResult.reason,
-          {
-            sectionLabel: 'la configuración académica',
-          }
-        )
-        setAcademicSettings(null)
-      }
     } catch (err) {
       setError(getApiErrorMessage(err, {
         action: 'cargar el panel de administracion',
@@ -317,7 +303,7 @@ export default function useAdminDashboardData() {
     setBlockErrors(nextBlockErrors)
 
     if (Object.keys(nextBlockErrors).length > 0) {
-      setError('Algunas secciones no se pudieron actualizar. Revisa los mensajes en rojo para resolverlo.')
+      setError('Algunas secciones no se pudieron actualizar.')
     }
 
     setLoading(false)
@@ -405,7 +391,6 @@ export default function useAdminDashboardData() {
     loading,
     error,
     blockErrors,
-    academicSettings,
     absencesInActivePeriod,
     observationsInActivePeriod,
     kpis,

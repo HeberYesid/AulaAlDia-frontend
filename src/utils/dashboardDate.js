@@ -4,13 +4,17 @@ const fullWallDate = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: '
 const shortTime = new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 export function formatDashboardDate(date, withTime = false) {
+  if (!date) return 'Fecha por definir'
   const day = shortDate.format(date)
   return withTime ? `${day} · ${shortTime.format(date)}` : day
 }
 
 export function readDashboardDate(value, currentYear) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/.exec(value)
-  if (!match) return { label: value, order: Infinity }
+  if (!match) {
+    const order = Date.parse(value)
+    return { label: value, order: Number.isFinite(order) ? order : Infinity }
+  }
 
   const [, day, month, year, hour, minute] = match
   // El panel recibe la hora ya presentada por el servidor, sin zona horaria.

@@ -84,7 +84,7 @@ export default function StudentsTab({
       {/* ── Student List ── */}
       <div className="card card--static section-card">
         <div className="section-header">
-          <h3>Estudiantes Inscritos ({isTeacher ? enrollmentCount : enrollments.length})</h3>
+          <h3>Estudiantes inscritos</h3>
         </div>
 
         {!isTeacher && enrollments.length > 0 && (
@@ -105,16 +105,10 @@ export default function StudentsTab({
         )}
 
         {isTeacher ? (
-          <div className="empty-state">
-            <p className="empty-state__title">Cantidad de estudiantes inscriptos</p>
-            <p className="empty-state__text">
-              Esta materia tiene <strong>{enrollmentCount}</strong> estudiante(s) inscrito(s).
-            </p>
-          </div>
+          <p>Esta materia tiene <strong>{enrollmentCount}</strong> {enrollmentCount === 1 ? 'estudiante inscrito' : 'estudiantes inscritos'}.</p>
         ) : enrollments.length === 0 ? (
           <div className="empty-state">
             <p className="empty-state__title">No hay estudiantes inscritos</p>
-            <p className="empty-state__text">Inscribe al primero usando el formulario de abajo.</p>
           </div>
         ) : filteredEnrollments.length === 0 ? (
           <p className="notice">No se encontraron estudiantes que coincidan con &ldquo;{studentSearch}&rdquo;</p>
@@ -144,10 +138,8 @@ export default function StudentsTab({
 
       {/* ── Enroll Individual Student ── */}
       {isAdmin && (
-        <div className="card card--static section-card">
-          <div className="section-header">
-            <h3>Inscribir Estudiante</h3>
-          </div>
+        <details className="card card--static section-card">
+          <summary className="disclosure-label">Inscribir estudiante</summary>
 
           <form onSubmit={handleAddEnrollment} style={{ maxWidth: '500px' }}>
             <div>
@@ -197,29 +189,19 @@ export default function StudentsTab({
               {userExistsStatus === 'exists' ? 'Inscribir Estudiante Existente' : 'Inscribir Estudiante'}
             </button>
           </form>
-        </div>
+        </details>
       )}
 
       {/* ── CSV Bulk Upload ── */}
       {isAdmin && (
-        <div className="card card--static section-card">
-          <div className="section-header">
-            <h3>Carga Masiva de Estudiantes</h3>
-          </div>
+        <details className="card card--static section-card">
+          <summary className="disclosure-label">Cargar estudiantes desde CSV</summary>
           <CSVUpload
             label="Cargar estudiantes desde CSV (columnas: email, first_name, last_name)"
             uploadUrl={`/api/v1/courses/subjects/${id}/enrollments/upload-csv/`}
             onComplete={loadAll}
           />
-        </div>
-      )}
-
-      {isTeacher && (
-        <div className="card card--static section-card">
-          <p className="notice" style={{ margin: 0 }}>
-            Como docente solo podés ver la cantidad de estudiantes inscriptos en esta materia.
-          </p>
-        </div>
+        </details>
       )}
     </div>
   )

@@ -35,11 +35,10 @@ export default function Schedules() {
   } = useSchedules(user)
 
   const dayEntries = useMemo(() => {
-    return WEEK_DAYS.map((label, index) => ({
-      index,
-      label,
-      slots: groupedByDay[index] || [],
-    }))
+    return WEEK_DAYS.flatMap((label, index) => {
+      const slots = groupedByDay[index]
+      return slots?.length ? [{ index, label, slots }] : []
+    })
   }, [groupedByDay])
 
   const role = user?.role
@@ -48,11 +47,7 @@ export default function Schedules() {
     <section className="fade-in" style={{ display: 'grid', gap: 'var(--space-lg)' }}>
       <div className="card">
         <h1 style={{ marginBottom: 'var(--space-sm)' }}>Horarios</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
-          {timezone
-            ? `Visualización institucional fija en timezone: ${timezone}`
-            : 'Gestión y consulta institucional de franjas horarias por rol.'}
-        </p>
+        {timezone && <p className="dashboard-list__meta">Hora de la institución: {timezone}</p>}
       </div>
 
       {error ? (
@@ -91,8 +86,8 @@ export default function Schedules() {
       ) : null}
 
       {canEdit ? (
-        <div className="card" style={{ display: 'grid', gap: 'var(--space-sm)' }}>
-          <h2 style={{ marginBottom: 'var(--space-sm)' }}>Nueva franja</h2>
+        <details className="card card--static">
+          <summary className="disclosure-label">Nueva franja</summary>
           <div className="grid cols-2">
             <div className="form-group">
               <label htmlFor="schedule-subject">Materia</label>
@@ -172,11 +167,11 @@ export default function Schedules() {
               {saving ? 'Guardando...' : 'Guardar franja'}
             </button>
           </div>
-        </div>
+        </details>
       ) : null}
 
       <div className="card">
-        <h2 style={{ marginBottom: 'var(--space-sm)' }}>Grilla semanal</h2>
+        <h2 style={{ marginBottom: 'var(--space-sm)' }}>{role === 'TEACHER' ? 'Clases del día' : 'Clases de la semana'}</h2>
         {loading ? (
           <div className="loading">
             <div className="spinner" role="status" aria-label="Cargando horarios"></div>
@@ -201,14 +196,11 @@ export default function Schedules() {
                   <tr key={day.index}>
                     <td data-label="Día">{day.label}</td>
                     <td data-label="Franjas" style={{ whiteSpace: 'normal' }}>
-                      {day.slots.length === 0
-                        ? '—'
-                        : day.slots
-                            .map(
-                              (slot) =>
-                                `${slot.start_time.slice(0, 5)}-${slot.end_time.slice(0, 5)} · ${slot.subject_name}`
-                            )
-                            .join(' | ')}
+                      <ul className="dashboard-list">
+                        {day.slots.map((slot, index) => (
+                          <li key={slot.id ?? index}>{slot.start_time.slice(0, 5)}-{slot.end_time.slice(0, 5)} · {slot.subject_name}</li>
+                        ))}
+                      </ul>
                     </td>
                   </tr>
                 ))}
@@ -218,11 +210,6 @@ export default function Schedules() {
         )}
       </div>
 
-      {!canEdit ? (
-        <div className="card" style={{ color: 'var(--text-secondary)' }}>
-          Solo lectura. La edición de horarios está habilitada únicamente para ADMIN.
-        </div>
-      ) : null}
     </section>
   )
 }

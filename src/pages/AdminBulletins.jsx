@@ -239,9 +239,6 @@ export default function AdminBulletins() {
       <div className="card admin-bulletins__card-gap">
         <div className="admin-bulletins__header-block">
           <h1 className="admin-bulletins__header-title">Boletines institucionales</h1>
-          <p className="admin-bulletins__header-copy">
-            Consulta boletines del año escolar activo, revisa detalle por estudiante y valida materias consolidadas por periodo.
-          </p>
         </div>
       </div>
 
@@ -274,10 +271,6 @@ export default function AdminBulletins() {
             </select>
           </div>
 
-          <div className="stat-card admin-bulletins__stat-stretch">
-            <div className="stat-value admin-bulletins__tone--primary">{filteredBulletins.length}</div>
-            <div className="stat-label">Boletines visibles</div>
-          </div>
         </div>
       </div>
 
@@ -288,6 +281,9 @@ export default function AdminBulletins() {
       )}
 
       <section className="card">
+        {filteredBulletins.length > 0 && (
+          <p className="dashboard-list__meta" role="status">{filteredBulletins.length} {filteredBulletins.length === 1 ? 'boletín' : 'boletines'}</p>
+        )}
         {filteredBulletins.length === 0 ? (
           <div className="admin-bulletins__state admin-bulletins__state--empty">
             <p className="admin-bulletins__state-icon admin-bulletins__state-icon--empty">📋</p>
@@ -300,17 +296,13 @@ export default function AdminBulletins() {
           </div>
         ) : (
           <div className="table-container">
-            <table className="table mobile-card-view">
+            <table className="table mobile-card-view admin-bulletins__list">
               <thead>
                 <tr>
-                  <th>Estudiante</th>
-                  <th>Correo</th>
-                  <th className="admin-bulletins__text-center">Periodo</th>
-                  <th className="admin-bulletins__text-center">Promedio</th>
-                  <th className="admin-bulletins__text-center">Materias</th>
-                  <th className="admin-bulletins__text-center">Estado oficial</th>
-                  <th>Generado</th>
-                  <th className="admin-bulletins__text-right">Acción</th>
+                  <th scope="col">Estudiante</th>
+                  <th scope="col" className="admin-bulletins__text-center">Periodo</th>
+                  <th scope="col" className="admin-bulletins__text-center">Estado oficial</th>
+                  <th scope="col" className="admin-bulletins__text-right">Acción</th>
                 </tr>
               </thead>
               <tbody>
@@ -321,26 +313,18 @@ export default function AdminBulletins() {
                   const isLoadingDetail = loadingDetailId === bulletin.id
                   const actionLoading = actionLoadingByBulletinId[bulletin.id] || {}
                   const statusMeta = officialStatusMeta[bulletin.official_status] || officialStatusMeta.DRAFT
+                  const studentName = bulletin.student_name || bulletin.student_email || 'Sin nombre'
 
                   return [
                     <tr key={`bulletin-${bulletin.id}`}>
-                        <td data-label="Estudiante">{bulletin.student_name || 'Sin nombre'}</td>
-                        <td data-label="Correo">{bulletin.student_email}</td>
+                        <td data-label="Estudiante">{studentName}</td>
                         <td data-label="Periodo" className="admin-bulletins__text-center">Periodo {bulletin.sequence}</td>
-                        <td
-                          data-label="Promedio"
-                          className={`admin-bulletins__grade-cell ${getGradeToneClass(bulletin.average_grade)}`}
-                        >
-                          {Number.parseFloat(bulletin.average_grade || 0).toFixed(2)}
-                        </td>
-                        <td data-label="Materias" className="admin-bulletins__text-center">{bulletin.total_subjects}</td>
                         <td
                           data-label="Estado oficial"
                           className={`admin-bulletins__status-cell ${statusMeta.tone}`}
                         >
                           {statusMeta.label}
                         </td>
-                        <td data-label="Generado">{formatDate(bulletin.created_at)}</td>
                         <td data-label="Acción" className="admin-bulletins__text-right">
                           <div className="admin-bulletins__action-group">
                             {bulletin.official_status === 'DRAFT' && (
@@ -381,7 +365,7 @@ export default function AdminBulletins() {
                               className="btn secondary"
                               onClick={() => loadBulletinDetail(bulletin.id)}
                               aria-expanded={isExpanded}
-                              aria-label={`Ver detalle de ${bulletin.student_email}`}
+                              aria-label={`${isExpanded ? 'Ocultar detalle' : 'Ver detalle'} de ${studentName}, periodo ${bulletin.sequence}`}
                             >
                               {isExpanded ? 'Ocultar' : 'Ver detalle'}
                             </button>
@@ -390,8 +374,29 @@ export default function AdminBulletins() {
                       </tr>,
                     isExpanded ? (
                         <tr key={`detail-${bulletin.id}`}>
-                          <td colSpan={8} data-label="Detalle" className="admin-bulletins__detail-cell">
+                          <td colSpan={4} className="admin-bulletins__detail-cell">
                             <div className="card admin-bulletins__detail-card">
+                              <h3 className="admin-bulletins__detail-title">
+                                Detalle de {studentName} — {bulletin.period_label}
+                              </h3>
+                              <dl className="admin-bulletins__detail-meta">
+                                <div>
+                                  <dt>Correo</dt>
+                                  <dd>{bulletin.student_email || '—'}</dd>
+                                </div>
+                                <div>
+                                  <dt>Promedio general</dt>
+                                  <dd>{Number.parseFloat(bulletin.average_grade || 0).toFixed(2)}</dd>
+                                </div>
+                                <div>
+                                  <dt>Materias</dt>
+                                  <dd>{bulletin.total_subjects}</dd>
+                                </div>
+                                <div>
+                                  <dt>Generado</dt>
+                                  <dd>{formatDate(bulletin.created_at)}</dd>
+                                </div>
+                              </dl>
                               {isLoadingDetail ? (
                                 <div className="loading">
                                   <div className="spinner"></div>
@@ -401,16 +406,13 @@ export default function AdminBulletins() {
                                 <div className="notice danger">{detailError}</div>
                               ) : detail ? (
                                 <div className="admin-bulletins__detail-stack">
-                                  <h3 className="admin-bulletins__detail-title">
-                                    Detalle de {detail.student_name || detail.student_email} — {detail.period_label}
-                                  </h3>
                                   {!!detail.official_comment && (
                                     <div className="notice admin-bulletins__pre-wrap">
                                       <strong>Comentario oficial:</strong> {detail.official_comment}
                                     </div>
                                   )}
 
-                                  <div className="table-container">
+                                  <div className="table-container admin-bulletins__entries" role="region" aria-label="Resultados por materia" tabIndex={0}>
                                     <table className="table mobile-card-view">
                                       <thead>
                                         <tr>

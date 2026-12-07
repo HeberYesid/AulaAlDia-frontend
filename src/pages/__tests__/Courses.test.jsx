@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -15,6 +15,21 @@ vi.mock('../../api/axios', () => ({
 }))
 
 describe('Courses', () => {
+  const dialogPrototype = HTMLDialogElement.prototype
+
+  beforeAll(() => {
+    // JSDOM 24 solo refleja el atributo open; Edge verifica el foco y Escape.
+    Object.defineProperties(dialogPrototype, {
+      showModal: { configurable: true, value() { this.open = true } },
+      close: { configurable: true, value() { this.open = false } },
+    })
+  })
+
+  afterAll(() => {
+    delete dialogPrototype.showModal
+    delete dialogPrototype.close
+  })
+
   const mockCourseResponses = (courses = []) => {
     api.get.mockImplementation((url) => {
       if (url === '/api/v1/courses/courses/') {
@@ -80,8 +95,8 @@ describe('Courses', () => {
     expect(screen.queryByRole('combobox', { name: /Año Académico/i })).not.toBeInTheDocument()
 
     const dialog = screen.getByRole('dialog')
-    const [displayNameInput] = within(dialog).getAllByRole('textbox')
-    const [gradeLevelSelect] = within(dialog).getAllByRole('combobox')
+    const displayNameInput = within(dialog).getByRole('textbox', { name: 'Nombre del curso' })
+    const gradeLevelSelect = within(dialog).getByRole('combobox', { name: 'Grado' })
 
     await user.type(displayNameInput, '6A')
     await user.selectOptions(gradeLevelSelect, '1')
@@ -119,9 +134,14 @@ describe('Courses', () => {
     render(<Courses />)
 
     const courseName = await screen.findByText('6A')
-    const courseRow = courseName.closest('tr')
+    const courseRow = within(courseName.closest('li'))
+    expect(courseRow.getByText('Activo')).toBeVisible()
+    expect(courseRow.getByText('Grado: 6to')).not.toBeVisible()
+    await user.click(courseRow.getByText('Ver detalle'))
+    expect(courseRow.getByText('Grado: 6to')).toBeVisible()
+    expect(courseRow.getByText('Sin sección')).toBeVisible()
 
-    await user.click(within(courseRow).getByRole('button', { name: 'Eliminar' }))
+    await user.click(courseRow.getByRole('button', { name: 'Eliminar curso 6A' }))
 
     expect(screen.getByRole('alertdialog')).toHaveTextContent('¿Eliminar curso?')
 
@@ -174,14 +194,18 @@ describe('Courses', () => {
     render(<Courses />)
 
     const courseName = await screen.findByText('6A')
-    const courseRow = courseName.closest('tr')
-    await user.click(within(courseRow).getByRole('button', { name: 'Editar' }))
+    const courseRow = within(courseName.closest('li'))
+    await user.click(courseRow.getByRole('button', { name: 'Editar curso 6A' }))
 
     const dialog = screen.getByRole('dialog')
-    const selects = within(dialog).getAllByRole('combobox')
-    const curriculumSelect = selects[2]
+    const form = within(dialog)
+    expect(form.getByRole('combobox', { name: 'Malla curricular' })).not.toBeVisible()
+    await user.click(form.getByText('Malla curricular (opcional)'))
+    const curriculumSelect = form.getByRole('combobox', { name: 'Malla curricular' })
 
     await user.selectOptions(curriculumSelect, '22')
+    await user.click(form.getByText('Malla curricular (opcional)'))
+    expect(form.getByText('Malla que reemplazará a la actual: Malla Sexto')).toBeVisible()
     await user.click(screen.getByRole('button', { name: /^Guardar$/i }))
 
     await waitFor(() => {

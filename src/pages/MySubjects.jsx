@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { api } from '../api/axios'
-import StatusBadge from '../components/StatusBadge'
+import { useAuth } from '../state/AuthContext'
 
 export default function MySubjects() {
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  const isTutor = user?.role === 'TUTOR'
   const [enrollments, setEnrollments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -29,6 +30,7 @@ export default function MySubjects() {
 
   return (
     <div className="fade-in">
+      <h1>{isTutor ? 'Materias vinculadas' : 'Mis materias'}</h1>
       {loading && (
         <div className="card">
           <div className="loading" aria-live="polite">
@@ -47,52 +49,24 @@ export default function MySubjects() {
       {!loading && !error && enrollments.length === 0 && (
         <div className="card">
           <div style={{ textAlign: 'center', padding: 'var(--space-2xl)', color: 'var(--text-muted)' }}>
-            <h2 style={{ margin: '1rem 0', color: 'var(--text-primary)' }}>No estás inscrito en ninguna materia</h2>
-            <p>Contacta con tu profesor para que te inscriba en las materias correspondientes</p>
+            <p>{isTutor ? 'No hay materias vinculadas a tu cuenta.' : 'No estás inscrito en ninguna materia.'}</p>
           </div>
         </div>
       )}
 
       {!loading && !error && enrollments.length > 0 && (
-        <div style={{ marginBottom: 'var(--space-lg)' }}>
-          <div className="card">
-            <div style={{ marginBottom: 'var(--space-lg)' }}>
-              <h2 style={{ marginBottom: 'var(--space-md)' }}>Mis Materias</h2>
-            </div>
-
-            <div className="table-container">
-              <table className="table mobile-card-view">
-                <thead>
-                  <tr>
-                    <th>Materia</th>
-                    <th style={{ textAlign: 'center' }}>Nota</th>
-                    <th style={{ textAlign: 'center' }}>Promedio ejercicios</th>
-                    <th style={{ textAlign: 'center' }}>Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {enrollments.map((enr) => (
-                    <tr key={enr.enrollment_id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/subjects/${enr.subject_id}`)}>
-                      <td data-label="Materia">{enr.subject_name}</td>
-                      <td data-label="Nota" style={{ textAlign: 'center', fontWeight: 600, fontSize: 'var(--font-size-lg)' }}>
-                        {enr.stats?.grade?.toFixed?.(2)}
-                      </td>
-                      <td data-label="Promedio" style={{ textAlign: 'center' }}><StatusBadge status={null} grade={enr.stats?.average_score} /></td>
-                      <td data-label="Acción" style={{ textAlign: 'center' }}>
-                        <button
-                          className="btn secondary"
-                          onClick={(ev) => { ev.stopPropagation(); navigate(`/subjects/${enr.subject_id}`) }}
-                          style={{ padding: '0.4rem 0.8rem', fontSize: 'var(--font-size-sm)' }}
-                        >
-                          Ver
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <div className="card card--static">
+          <ul className="dashboard-list">
+            {enrollments.map((enrollment) => (
+              <li key={enrollment.enrollment_id}>
+                <Link className="u-link" to={`/subjects/${enrollment.subject_id}`}>{enrollment.subject_name}</Link>
+                {isTutor && (enrollment.student_name || enrollment.student_email) && (
+                  <span className="dashboard-list__meta">{enrollment.student_name || enrollment.student_email}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Link className="u-link" to="/my">Consultar resultados por materia</Link>
         </div>
       )}
     </div>

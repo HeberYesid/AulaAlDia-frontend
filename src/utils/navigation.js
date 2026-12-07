@@ -46,7 +46,7 @@ const NAVIGATION_ITEMS = [
     roles: [USER_ROLES.TEACHER, USER_ROLES.STUDENT, USER_ROLES.TUTOR],
     tourId: 'nav-dashboard',
     onboarding: {
-      internalTarget: '.student-dashboard__header, .welcome-panel',
+      internalTarget: 'main h1',
       internalDescription: 'Aquí comienza el flujo diario: revisa el resumen, detecta alertas y decide a qué módulo entrar primero.',
     },
   },
@@ -60,7 +60,7 @@ const NAVIGATION_ITEMS = [
     roles: [USER_ROLES.ADMIN],
     tourId: 'nav-admin-dashboard',
     onboarding: {
-      internalTarget: '.dashboard-header',
+      internalTarget: 'main h1',
       internalDescription: 'Este panel concentra indicadores operativos para que priorices incidencias, seguimiento académico y configuración.',
     },
   },
@@ -82,7 +82,7 @@ const NAVIGATION_ITEMS = [
   {
     key: 'admin-support',
     to: '/admin/support',
-    label: 'Atencion al Cliente',
+    label: 'Soporte',
     contextualTip: 'Crea y haz seguimiento a tickets de soporte tecnico para resolver incidencias de tu institucion.',
     icon: LifeBuoy,
     section: 'administration',
@@ -114,7 +114,7 @@ const NAVIGATION_ITEMS = [
     {
     key: 'admin-operations',
     to: '/admin/operations',
-    label: 'Auditoria',
+    label: 'Auditoría',
     contextualTip: 'Revisa el historial de eventos operativos para auditar cambios y validar la trazabilidad institucional.',
     icon: FileSearch,
     section: 'administration',
@@ -144,7 +144,7 @@ const NAVIGATION_ITEMS = [
     {
     key: 'admin-academic-settings',
     to: '/admin/academic-settings',
-    label: 'Config. Academica',
+    label: 'Config. académica',
     contextualTip: 'Define periodos, años y reglas academicas base para que toda la operacion funcione con los mismos parametros.',
     icon: SlidersHorizontal,
     section: 'administration',
@@ -175,13 +175,13 @@ const NAVIGATION_ITEMS = [
     key: 'subjects',
     to: '/subjects',
     label: 'Materias',
-    contextualTip: 'Gestiona tus materias: crea contenidos, ejercicios y haz seguimiento del progreso de tus estudiantes.',
+    contextualTip: 'Las materias se generan automáticamente desde las mallas asignadas a cada curso. Abre una materia para consultar sus ejercicios y resultados.',
     icon: BookOpenText,
     section: 'academic',
     roles: [USER_ROLES.TEACHER, USER_ROLES.ADMIN],
     tourId: 'nav-subjects',
     onboarding: {
-      internalTarget: '.data-table',
+      internalTarget: '.subjects-page .sections-page__list-card',
       internalDescription: 'Aquí gestionas la operación académica por materia: estudiantes, ejercicios, resultados y seguimiento.',
     },
   },
@@ -243,7 +243,11 @@ const NAVIGATION_ITEMS = [
     key: 'observer',
     to: '/observer',
     label: 'Observador',
-    contextualTip: 'Registra observaciones academicas y de convivencia, y consulta el historial de seguimiento.',
+    contextualTip: (user) => user.role === USER_ROLES.STUDENT
+      ? 'Abre una observación para leer su detalle.'
+      : user.role === USER_ROLES.TUTOR
+        ? 'Busca por estudiante para consultar las observaciones que le corresponden.'
+        : 'Usa Nueva observación para registrar un hecho académico o de convivencia.',
     icon: NotebookPen,
     section: 'academic',
     roles: [USER_ROLES.ADMIN, USER_ROLES.TEACHER, USER_ROLES.STUDENT, USER_ROLES.TUTOR],
@@ -259,7 +263,11 @@ const NAVIGATION_ITEMS = [
     key: 'absences',
     to: '/absences',
     label: 'Asistencia',
-    contextualTip: 'Controla faltas, justificaciones y manten actualizado el estado de asistencia de cada estudiante.',
+    contextualTip: (user) => user.role === USER_ROLES.STUDENT
+      ? 'Usa el filtro de estado para encontrar faltas sin justificar.'
+      : user.role === USER_ROLES.TUTOR
+        ? 'Busca por estudiante o materia para revisar sus faltas y justificaciones.'
+        : 'Usa Registrar falta para indicar el estudiante, la materia y la fecha.',
     icon: UserMinus,
     section: 'academic',
     roles: [USER_ROLES.ADMIN, USER_ROLES.TEACHER, USER_ROLES.STUDENT, USER_ROLES.TUTOR],
@@ -274,7 +282,7 @@ const NAVIGATION_ITEMS = [
     key: 'admin-curriculums',
     to: '/admin/curriculums',
     label: 'Mallas Curriculares',
-    contextualTip: 'Define y organiza las mallas curriculares que estructuran los contenidos por nivel y grado.',
+    contextualTip: 'Una malla reúne materias. Puedes usar una malla institucional como base y clonarla para un grado.',
     icon: Route,
     section: 'academic',
     roles: [USER_ROLES.ADMIN],
@@ -340,7 +348,7 @@ const NAVIGATION_ITEMS = [
   {
     key: 'teacher-attendance-history',
     to: '/teacher-attendance/history',
-    label: 'Historial de Asistencia',
+    label: 'Mi asistencia',
     contextualTip: 'Consulta tu historial de entradas y salidas para validar tu trazabilidad de asistencia diaria.',
     icon: History,
     section: 'academic',
@@ -390,7 +398,7 @@ const NAVIGATION_ITEMS = [
     key: 'admin-sections',
     to: '/admin/sections',
     label: 'Secciones',
-    contextualTip: 'Organiza grupos por grado para ordenar la matricula, los horarios y la asignacion de materias.',
+    contextualTip: 'Las secciones, como A o B, se combinan con un grado al crear un curso.',
     icon: Rows3,
     section: 'academic',
     showInNavbar: false,
@@ -398,14 +406,14 @@ const NAVIGATION_ITEMS = [
     tourId: 'nav-admin-sections',
     onboarding: {
       internalTarget: 'main h1',
-      internalDescription: 'Secciones separa grupos por grado para ordenar matrícula, horarios y materias.',
+      internalDescription: 'Aquí configuras las secciones que se pueden asignar a un curso.',
     },
   },
   {
     key: 'admin-courses',
     to: '/admin/courses',
     label: 'Cursos',
-    contextualTip: 'Conecta grados, secciones y mallas para estructurar la oferta academica de forma ordenada.',
+    contextualTip: 'Los cursos se registran en el año académico activo. Cada curso requiere un grado; la sección y la malla son opcionales.',
     icon: Package,
     section: 'academic',
     roles: [USER_ROLES.ADMIN],
@@ -457,7 +465,11 @@ export function getNavigationItems(user, { surface = 'sidebar' } = {}) {
   return NAVIGATION_ITEMS
     .filter((item) => canShowItem(item, user))
     .filter((item) => item[visibilityKey] !== false)
-    .map((item) => ({ ...item, label: resolveLabel(item, user) }))
+    .map((item) => ({
+      ...item,
+      label: resolveLabel(item, user),
+      contextualTip: typeof item.contextualTip === 'function' ? item.contextualTip(user) : item.contextualTip,
+    }))
 }
 
 export function getNavigationSections(user, options = {}) {

@@ -89,7 +89,7 @@ describe('AdminBulletins page', () => {
     expect(screen.getByText('Ana Perez')).toBeInTheDocument()
     expect(screen.getByText('Luis Gomez')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Buscar estudiante o periodo'), 'luis')
+    await user.type(screen.getByLabelText('Buscar estudiante o periodo'), 'luis@example.com')
 
     await waitFor(() => {
       expect(screen.queryByText('Ana Perez')).not.toBeInTheDocument()
@@ -105,7 +105,8 @@ describe('AdminBulletins page', () => {
     })
   })
 
-  it('loads and shows detail when row is expanded', async () => {
+  it('keeps only identification and official actions in the list, and reveals secondary data on demand', async () => {
+    const createdAt = '2026-03-20T12:00:00Z'
     api.get.mockResolvedValueOnce({
       data: {
         bulletins: [
@@ -118,7 +119,7 @@ describe('AdminBulletins page', () => {
             average_grade: 4.3,
             total_subjects: 1,
             official_status: 'ISSUED',
-            created_at: '2026-03-20T12:00:00Z',
+            created_at: createdAt,
           },
         ],
       },
@@ -151,14 +152,35 @@ describe('AdminBulletins page', () => {
     const user = userEvent.setup()
     renderComponent()
 
-    expect(await screen.findByText('Ana Perez')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Ver detalle de ana@example.com/i }))
+    expect(await screen.findByText('Ana Perez')).toBeVisible()
+    expect(screen.getByText('Emitido')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Descargar PDF oficial' })).toBeVisible()
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Estudiante', 'Periodo', 'Estado oficial', 'Acción',
+    ])
+    expect(screen.queryByText('ana@example.com')).not.toBeInTheDocument()
+    expect(screen.queryByText('4.30')).not.toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledTimes(1)
+
+    const toggle = screen.getByRole('button', { name: /Ver detalle de Ana Perez/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
 
     await waitFor(() => {
-      expect(screen.getByText(/Detalle de Ana Perez/)).toBeInTheDocument()
-      expect(screen.getByText('Matematicas')).toBeInTheDocument()
-      expect(screen.getByText(/Comentario oficial de rectoría/i)).toBeInTheDocument()
+      expect(screen.getByText(/Detalle de Ana Perez/)).toBeVisible()
+      expect(screen.getByText('Matematicas')).toBeVisible()
+      expect(screen.getByText(/Comentario oficial de rectoría/i)).toBeVisible()
     })
+    expect(screen.getByText('ana@example.com')).toBeVisible()
+    expect(screen.getByText('4.30', { selector: 'dd' })).toBeVisible()
+    expect(screen.getByText('Materias')).toBeVisible()
+    expect(screen.getByText(new Date(createdAt).toLocaleDateString('es-CO', { year: 'numeric', month: 'short', day: 'numeric' }))).toBeVisible()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.click(toggle)
+    expect(screen.queryByText('ana@example.com')).not.toBeInTheDocument()
+    await user.click(toggle)
+    expect(screen.getByText('Matematicas')).toBeVisible()
+    expect(api.get).toHaveBeenCalledTimes(2)
   })
 
   it('allows admin to approve and issue from list actions', async () => {

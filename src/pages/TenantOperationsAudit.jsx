@@ -439,22 +439,14 @@ export default function TenantOperationsAudit() {
   return (
     <div className="commercial-admin">
       <div className="card">
-        <h2>Auditoría Operativa Institucional</h2>
-        <p className="notice">
-          Aquí ves una bitácora completa de actividades realizadas en toda la institución.
-        </p>
+        <h1>Auditoría institucional</h1>
       </div>
 
       {error ? <div className="alert error">{error}</div> : null}
 
       <div className="card">
         <div className="operation-audit__header-row">
-          <div>
-            <h3 className="operation-audit__section-title">Tabla de Logs de la institución</h3>
-            <p className="notice operation-audit__section-copy">
-              Se cargan primero todos los registros y luego puedes filtrar si lo necesitas.
-            </p>
-          </div>
+          <h2 className="operation-audit__section-title">Registros</h2>
           <div className="operation-audit__header-actions">
             <button
               className="btn secondary"
@@ -462,12 +454,14 @@ export default function TenantOperationsAudit() {
               onClick={() => loadAudits()}
               disabled={loading || !activeTenantId}
             >
-              {loading ? 'Cargando logs...' : 'Recargar logs'}
+              {loading ? 'Cargando registros...' : 'Recargar registros'}
             </button>
           </div>
         </div>
 
-        <div className="grid cols-2 grid-stack-mobile operation-audit__filters-grid">
+        <details>
+          <summary className="disclosure-label">Filtros {filtersApplied ? '(aplicados)' : ''}</summary>
+          <div className="grid cols-2 grid-stack-mobile operation-audit__filters-grid">
           <div className="form-group">
             <label htmlFor="operation-actor">Email</label>
             <input
@@ -570,12 +564,13 @@ export default function TenantOperationsAudit() {
           >
             Quitar filtros
           </button>
-          <span className="notice operation-audit__result-summary">
-            {filtersApplied
-              ? `Mostrando ${audits.length} de ${allAudits.length} registros filtrados`
-              : `Mostrando ${audits.length} registros cargados`}
-          </span>
         </div>
+        </details>
+        <p className="notice operation-audit__result-summary" role="status">
+          {filtersApplied
+            ? `Mostrando ${audits.length} de ${allAudits.length} registros filtrados`
+            : `Mostrando ${audits.length} registros cargados`}
+        </p>
 
         {audits.length === 0 ? (
           <p className="notice operation-audit__empty-note">

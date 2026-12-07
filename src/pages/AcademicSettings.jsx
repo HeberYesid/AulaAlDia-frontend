@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Alert from '../components/Alert'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useAcademicSettings, toLocalDateTimeInput } from '../hooks/useAcademicSettings'
@@ -8,6 +8,7 @@ export default function AcademicSettings() {
   const [schoolYearConfirmDialog, setSchoolYearConfirmDialog] = useState(null)
   const [periodStatusConfirmDialog, setPeriodStatusConfirmDialog] = useState(null)
   const [loadingSchoolYearImpactId, setLoadingSchoolYearImpactId] = useState(null)
+  const periodEditor = useRef(null)
 
   const {
     loading,
@@ -189,21 +190,12 @@ export default function AcademicSettings() {
       <Alert type="success" message={success} />
 
       <div className="card academic-admin__hero">
-        <p className="eyebrow">Administración académica</p>
         <h1>Configuración del año y periodos</h1>
-        <p>
-          Define el esquema del calendario académico y la escala numérica operativa de tu institución.
-        </p>
+        <p>{activeSchoolYear ? `Año escolar activo: ${activeSchoolYear.label}` : 'No hay un año escolar activo.'}</p>
       </div>
 
-      <section className="card">
-        <div className="academic-admin__section-header">
-          <div>
-            <h2>Crear año escolar</h2>
-            <p>Configura vigencias institucionales, ventana de matrícula y esquema de evaluación.</p>
-          </div>
-        </div>
-
+      <details className="card card--static">
+        <summary className="disclosure-label">Nuevo año escolar</summary>
         <form onSubmit={handleCreateSchoolYear} className="academic-admin__form academic-admin__form--school-year">
           <div className="academic-admin__grid-2">
             <div>
@@ -277,11 +269,11 @@ export default function AcademicSettings() {
             {savingSchoolYear ? 'Creando...' : 'Crear año escolar'}
           </button>
         </form>
-      </section>
+      </details>
 
       <div className="grid cols-2 grid-stack-mobile">
-        <section className="card">
-          <h2>Configuración general</h2>
+        <details className="card card--static">
+          <summary className="disclosure-label">Escala de calificaciones</summary>
           <form onSubmit={handleSaveSettings} className="academic-admin__form">
             <div className="academic-admin__grid-3">
               <div>
@@ -326,22 +318,13 @@ export default function AcademicSettings() {
               {savingSettings ? 'Guardando...' : 'Guardar configuración'}
             </button>
           </form>
-        </section>
+        </details>
 
-        <section className="card">
-          <h2>{editingPeriodId ? 'Editar periodo' : 'Crear periodo'}</h2>
+        <details className="card card--static" ref={periodEditor}>
+          <summary className="disclosure-label">{editingPeriodId ? 'Editar periodo' : 'Nuevo periodo'}</summary>
           <form onSubmit={handleCreatePeriod} className="academic-admin__form">
             {editingPeriodId ? null : activeSchoolYear ? (
-              <div
-                className="alert info contextual-tip-banner contextual-tip-banner--high-contrast"
-                role="status"
-                aria-live="polite"
-              >
-                <p className="contextual-tip-banner__message">
-                  💡 Este periodo se creará dentro del año escolar activo <strong>{activeSchoolYear.label}</strong>
-                  {' '}({activeSchoolYear.start_date} - {activeSchoolYear.end_date}).
-                </p>
-              </div>
+              <p>Este periodo se creará dentro del año escolar activo <strong>{activeSchoolYear.label}</strong>.</p>
             ) : (
               <p className="alert warning">
                 Debes activar un año escolar para poder crear periodos académicos.
@@ -441,7 +424,7 @@ export default function AcademicSettings() {
               </button>
             ) : null}
           </form>
-        </section>
+        </details>
       </div>
 
       <section className="card">
@@ -482,7 +465,14 @@ export default function AcademicSettings() {
                         <button
                           type="button"
                           className="btn secondary"
-                          onClick={() => handleEditPeriod(period)}
+                          onClick={() => {
+                            handleEditPeriod(period)
+                            const editor = periodEditor.current
+                            if (editor) {
+                              editor.open = true
+                              editor.querySelector('summary')?.focus()
+                            }
+                          }}
                         >
                           Editar
                         </button>

@@ -111,8 +111,6 @@ export default function SubjectDetail() {
     })
   }, [exercises, detailedResults, user])
 
-  const teacherEnrollmentCount = user?.role === 'TEACHER' ? enrollmentCount : null
-
   /* ── Render ── */
   if (loading) return <div className="card" style={{ maxWidth: 1200, margin: '2rem auto' }}>Cargando…</div>
   if (!subject) return <div className="card" style={{ maxWidth: 1200, margin: '2rem auto' }}>Materia no encontrada</div>
@@ -125,22 +123,9 @@ export default function SubjectDetail() {
         <div className="subject-hero">
           <div className="subject-hero__info">
             <h1>{subject.name}</h1>
-            <p className="subject-hero__meta">Profesor: {subject.teacher?.email}</p>
-            {user?.role === 'TEACHER' && (
-              <p className="notice" style={{ marginTop: 'var(--space-xs)' }}>
-                Solo podés ver la cantidad de estudiantes inscriptos.
-              </p>
+            {user?.role !== 'TEACHER' && subject.teacher?.email && (
+              <p className="subject-hero__meta">Docente: {subject.teacher.email}</p>
             )}
-          </div>
-          <div className="subject-hero__stats">
-            <div className="stat-card" style={{ minWidth: 100 }}>
-              <div className="stat-value">{user?.role === 'TEACHER' ? (teacherEnrollmentCount ?? 0) : enrollments.length}</div>
-              <div className="stat-label">Estudiantes</div>
-            </div>
-            <div className="stat-card" style={{ minWidth: 100 }}>
-              <div className="stat-value">{exercises.length}</div>
-              <div className="stat-label">Ejercicios</div>
-            </div>
           </div>
         </div>
       </div>
@@ -158,7 +143,7 @@ export default function SubjectDetail() {
       )}
 
       {/* ═══ GRADE SCALE INFO (Teacher/Admin) ═══ */}
-      {(user?.role === 'TEACHER' || user?.role === 'ADMIN') && (
+      {activeTab === 'results' && (user?.role === 'TEACHER' || user?.role === 'ADMIN') && (
         <div className="info-strip">
           <span>
             <strong>Escala:</strong> {gradeBounds.min.toFixed(2)} – {gradeBounds.max.toFixed(2)}
@@ -175,47 +160,21 @@ export default function SubjectDetail() {
       {/* ═══ STUDENT VIEW ═══ */}
       {user?.role === 'STUDENT' ? (
         <>
-          {/* Scale info */}
-          <div className="info-strip">
-            <span>
-              <strong>Escala:</strong> {gradeBounds.min.toFixed(2)} – {gradeBounds.max.toFixed(2)}
-            </span>
-          </div>
-
-          {/* Grade hero */}
           {studentStats && (
             <div className="card card--static" style={{ margin: 0 }}>
-              <div className="section-header" style={{ marginBottom: 'var(--space-md)' }}>
-                <h3>Mi Nota Final</h3>
-              </div>
-              <div className="grade-hero">
-                <div>
-                  <div className="grade-hero__value" style={{ color: studentStats.grade >= gradeBounds.passing ? 'var(--success)' : 'var(--danger)' }}>
-                    {studentStats.grade?.toFixed(2)}
-                  </div>
-                </div>
-                <div className="grade-hero__counters">
-                  <div className="grade-hero__counter">
-                    <div className="grade-hero__counter-value" style={{ color: 'var(--success)' }}>{studentStats.graded_count}</div>
-                    <div className="grade-hero__counter-label">Calificados</div>
-                  </div>
-                  <div className="grade-hero__counter">
-                    <div className="grade-hero__counter-value" style={{ color: 'var(--primary)' }}>{studentStats.submitted_count}</div>
-                    <div className="grade-hero__counter-label">Entregados</div>
-                  </div>
-                  <div className="grade-hero__counter grade-hero__divider">
-                    <div className="grade-hero__counter-value">{studentStats.total_exercises}</div>
-                    <div className="grade-hero__counter-label">Total</div>
-                  </div>
-                </div>
-              </div>
+              <p><strong>Nota final:</strong> {studentStats.grade != null ? `${Number(studentStats.grade).toFixed(2)} / ${gradeBounds.max.toFixed(2)}` : 'Sin publicar'}</p>
+              <details>
+                <summary className="disclosure-label">Progreso y escala de notas</summary>
+                <p>{studentStats.graded_count} calificados de {studentStats.total_exercises} · {studentStats.submitted_count} entregados</p>
+                <p>Escala: {gradeBounds.min.toFixed(2)} a {gradeBounds.max.toFixed(2)}</p>
+              </details>
             </div>
           )}
 
           {/* Student exercises list */}
           <div className="card card--static" style={{ margin: 0 }}>
             <div className="section-header">
-              <h3>Mis Ejercicios ({studentExercisesList.length})</h3>
+              <h2>Mis ejercicios</h2>
             </div>
             <div className="data-table">
               <table className="table mobile-card-view">
@@ -224,9 +183,6 @@ export default function SubjectDetail() {
                     <th>Ejercicio</th>
                     <th>Fecha Límite</th>
                     <th>Estado</th>
-                    <th>Adjunto</th>
-                    <th>Mi Entrega</th>
-                    <th>Acción</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -240,8 +196,15 @@ export default function SubjectDetail() {
                           >
                             {item.name}
                           </Link>
-                        </strong>
-                        {item.description && <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>{item.description}</div>}
+                         </strong>
+                         {(item.description || item.attachment || item.result?.submission_file) && (
+                           <details>
+                             <summary className="disclosure-label">Archivos y descripción</summary>
+                             {item.description && <p className="record-details">{item.description}</p>}
+                             {item.attachment && <p><a className="u-link" href={item.attachment} target="_blank" rel="noopener noreferrer">Descargar adjunto</a></p>}
+                             {item.result?.submission_file && <p><a className="u-link" href={item.result.submission_file} target="_blank" rel="noopener noreferrer">Ver archivo enviado</a></p>}
+                           </details>
+                         )}
                       </td>
                       <td data-label="Fecha Límite">{item.deadline ? new Date(item.deadline).toLocaleDateString() : '—'}</td>
                       <td data-label="Estado">
@@ -250,25 +213,6 @@ export default function SubjectDetail() {
                         ) : (
                           <span className="badge PENDING">Pendiente</span>
                         )}
-                      </td>
-                      <td data-label="Adjunto">
-                        {item.attachment ? (
-                          <a href={item.attachment} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>Descargar</a>
-                        ) : '—'}
-                      </td>
-                      <td data-label="Mi Entrega">
-                        {item.result?.submission_file ? (
-                          <a href={item.result.submission_file} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>Ver Archivo</a>
-                        ) : '—'}
-                      </td>
-                      <td data-label="Acción">
-                        <Link
-                          to={`/subjects/${id}/exercises/${item.id}`}
-                          className="btn secondary"
-                          style={{ padding: '0.3rem 0.6rem', fontSize: 'var(--font-size-sm)' }}
-                        >
-                          Ver detalle
-                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -279,10 +223,8 @@ export default function SubjectDetail() {
 
           {/* Student detailed results */}
           {detailedResults.length > 0 && (
-            <div className="card card--static" style={{ margin: 0 }}>
-              <div className="section-header">
-                <h3>Mis Resultados</h3>
-              </div>
+            <details className="card card--static" style={{ margin: 0 }}>
+              <summary className="disclosure-label">Historial de resultados y comentarios</summary>
               <div className="data-table">
                 <table className="table mobile-card-view">
                   <thead>
@@ -307,7 +249,7 @@ export default function SubjectDetail() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </details>
           )}
         </>
       ) : (
@@ -316,7 +258,7 @@ export default function SubjectDetail() {
           {/* Tab Navigation */}
           <div className="subject-tabs" role="tablist" aria-label="Secciones de la materia">
             {[
-              { key: 'students', label: `Estudiantes (${enrollments.length})` },
+              { key: 'students', label: `Estudiantes (${enrollmentCount})` },
               { key: 'exercises', label: `Ejercicios (${exercises.length})` },
               { key: 'results', label: 'Resultados' },
             ].map(tab => (

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import NotificationBell from './NotificationBell'
 import { getBrandInitials } from '../utils/branding'
 import { getNavigationSections } from '../utils/navigation'
@@ -56,20 +56,20 @@ export default function Sidebar() {
     }
   }, [collapsed])
 
-  // Close mobile sidebar on route change
+  // Close the menu when the URL changes.
   useEffect(() => {
     setMobileOpen(false)
   }, [location.pathname])
 
   // Move focus into the drawer when it opens, keeping Escape available.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mobileOpen) return
-    menuClose.current?.focus()
     const content = document.querySelector('.app-body')
     const skipLink = document.querySelector('.skip-link')
     content?.setAttribute('inert', '')
     skipLink?.setAttribute('inert', '')
     const mobileViewport = window.matchMedia('(max-width: 768px)')
+    menuClose.current?.focus({ preventScroll: true })
 
     function handleKeyDown(e) {
       if (e.key === 'Escape') closeMenu()
@@ -107,7 +107,7 @@ export default function Sidebar() {
 
   function closeMenu() {
     setMobileOpen(false)
-    menuTrigger.current?.focus()
+    menuTrigger.current?.focus({ preventScroll: true })
   }
 
   function isActive(path) {
@@ -167,7 +167,7 @@ export default function Sidebar() {
       <aside id="sidebar" className={sidebarClasses} aria-label="Navegación principal">
         {/* Brand + collapse toggle */}
         <div className="sidebar__brand">
-          <Link to="/" className="sidebar__logo" aria-label={`${brandName} — Inicio`}>
+          <Link to="/" className="sidebar__logo" aria-label={`${brandName} — Inicio`} title={brandName}>
             {showImageLogo ? (
               <img
                 src={logoUrl}
@@ -238,13 +238,13 @@ export default function Sidebar() {
             to="/profile"
             className={`sidebar__nav-item sidebar__profile ${isActive('/profile') ? 'sidebar__nav-item--active' : ''}`}
             aria-current={isActive('/profile') ? 'page' : undefined}
-            aria-label={collapsed ? 'Perfil' : undefined}
-            title={collapsed ? 'Perfil' : undefined}
+            aria-label="Mi perfil"
+            title={collapsed ? 'Mi perfil' : undefined}
           >
             <span className="sidebar__nav-icon">
               <User size={19} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <span className="sidebar__nav-label">{user.first_name || 'Perfil'}</span>
+            <span className="sidebar__nav-label">Mi perfil</span>
           </Link>
 
           <button

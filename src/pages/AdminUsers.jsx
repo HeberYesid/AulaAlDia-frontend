@@ -88,16 +88,11 @@ export default function AdminUsers() {
       <Alert type="success" message={success} />
 
       <section className="card admin-users__hero">
-        <p className="eyebrow">Administración de usuarios</p>
         <h1>Usuarios del colegio</h1>
-        <p>
-          Crea y administra cuentas de docentes, acudientes y estudiantes dentro de tu institución.
-        </p>
-        <p className="admin-users__count">Activos visibles: {activeUsersCount} de {users.length}</p>
       </section>
 
-      <section className="card">
-        <h2>Crear usuario</h2>
+      <details className="card card--static">
+        <summary className="disclosure-label">Nuevo usuario</summary>
         <form className="admin-users__form" onSubmit={handleCreate}>
           <div className="admin-users__grid">
             <div>
@@ -146,6 +141,7 @@ export default function AdminUsers() {
               <input
                 id="user-password"
                 type="password"
+                autoComplete="new-password"
                 value={form.password}
                 onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
                 placeholder="Mínimo 8 caracteres"
@@ -158,15 +154,13 @@ export default function AdminUsers() {
             {creating ? 'Creando...' : 'Crear usuario'}
           </button>
         </form>
-      </section>
+      </details>
 
       <section className="card">
         <div className="admin-users__list-header">
           <div>
             <h2>Listado de usuarios</h2>
-            <p className="admin-users__list-subtitle">
-              Usa filtros por nombre, correo, rol o estado para encontrar cuentas rápidamente.
-            </p>
+            {!loading && users.length > 0 && <p>Activos: {activeUsersCount} de {users.length} mostrados</p>}
           </div>
 
           <div className="admin-users__filters" aria-label="Filtros de usuarios">

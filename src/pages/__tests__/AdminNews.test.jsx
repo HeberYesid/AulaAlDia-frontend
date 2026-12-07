@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import AdminNews from '../AdminNews'
 import { api } from '../../api/axios'
@@ -36,7 +36,7 @@ describe('AdminNews page', () => {
     vi.clearAllMocks()
   })
 
-  it('renders the summary-only layout without the timeline or guide', async () => {
+  it('prioritizes creating publications and keeps the counts on demand', async () => {
     mockApiResponses({
       courses: [{ id: 1, display_name: '6A' }],
       feed: [
@@ -71,15 +71,12 @@ describe('AdminNews page', () => {
 
     render(<AdminNews />)
 
-    const summary = screen.getByLabelText('Resumen de publicaciones')
-    await waitFor(() => {
-      expect(within(summary).getByText('2')).toBeInTheDocument()
-    })
-
-    expect(screen.getByRole('heading', { name: 'Publicaciones institucionales' })).toBeInTheDocument()
-    expect(screen.getByText('Publicaciones visibles')).toBeInTheDocument()
-    expect(screen.getByText('Anuncios')).toBeInTheDocument()
-    expect(screen.getByText('Eventos programados')).toBeInTheDocument()
+    const summary = await screen.findByText('Resumen de publicaciones')
+    const count = screen.getByText('1 anuncio · 1 evento')
+    expect(count).not.toBeVisible()
+    await userEvent.setup().click(summary)
+    expect(count).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Publicaciones institucionales' })).toBeVisible()
     expect(screen.queryByRole('list', { name: /Timeline de novedades/i })).not.toBeInTheDocument()
     expect(screen.queryByText('Cronología')).not.toBeInTheDocument()
     expect(screen.queryByText('Publicaciones recientes')).not.toBeInTheDocument()

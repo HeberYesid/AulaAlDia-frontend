@@ -30,12 +30,6 @@ function getStatusClassName(status) {
   return `support-ticket-status support-ticket-status--${normalized}`
 }
 
-function buildMessagePreview(message) {
-  const value = String(message || '').trim()
-  if (value.length <= 130) return value || '-'
-  return `${value.slice(0, 130)}...`
-}
-
 export default function AdminSupportTickets() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const {
@@ -85,16 +79,12 @@ export default function AdminSupportTickets() {
       <Alert type="success" message={success} />
 
       <section className="card support-tickets__hero">
-        <p className="eyebrow">Atencion al cliente</p>
-        <h1>Tickets de soporte institucional</h1>
-        <p>
-          Crea solicitudes para contactar al desarrollador y consulta el estado de cada requerimiento.
-        </p>
-        <p className="support-tickets__count">Tickets abiertos visibles: {openTicketsCount} de {tickets.length}</p>
+        <h1>Soporte institucional</h1>
       </section>
 
-      <section className="card">
-        <h2>Crear ticket</h2>
+      <details className="card card--static">
+        <summary className="disclosure-label">Nuevo ticket</summary>
+        <p>Los administradores del colegio pueden consultar los tickets.</p>
         <form className="support-tickets__form" onSubmit={handleCreate} data-tour-id="support-ticket-form">
           <div className="support-tickets__grid">
             <div>
@@ -130,15 +120,13 @@ export default function AdminSupportTickets() {
             {creating ? 'Creando ticket...' : 'Crear ticket'}
           </button>
         </form>
-      </section>
+      </details>
 
       <section className="card">
         <div className="support-tickets__list-header">
           <div>
-            <h2>Historial institucional</h2>
-            <p className="support-tickets__list-subtitle">
-              Todos los administradores del colegio comparten esta bandeja de tickets.
-            </p>
+            <h2>Historial</h2>
+            {!loading && tickets.length > 0 && <p>Abiertos: {openTicketsCount} de {tickets.length} mostrados</p>}
           </div>
 
           <div className="support-tickets__filters" aria-label="Filtros de tickets de soporte">
@@ -181,25 +169,21 @@ export default function AdminSupportTickets() {
         </div>
 
         <div className="table-container">
-          <table className="table mobile-card-view">
+          <table className="table mobile-card-view support-tickets__history-table">
             <thead>
               <tr>
-                <th>Asunto</th>
-                <th>Detalle</th>
-                <th>Creado por</th>
-                <th>Estado</th>
-                <th>Creado</th>
-                <th>Resuelto</th>
+                <th scope="col">Asunto</th>
+                <th scope="col">Estado</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td data-label="Estado" colSpan="6">Cargando tickets de soporte...</td>
+                  <td colSpan={2}>Cargando tickets de soporte...</td>
                 </tr>
               ) : tickets.length === 0 ? (
                 <tr>
-                  <td data-label="Estado" colSpan="6">
+                  <td colSpan={2}>
                     {hasActiveFilters
                       ? 'No hay tickets que coincidan con los filtros actuales.'
                       : 'Aun no se han registrado tickets de soporte para esta institucion.'}
@@ -210,20 +194,25 @@ export default function AdminSupportTickets() {
                   <td data-label="Asunto">
                     <div className="support-tickets__subject-cell">
                       <strong>{ticket.subject}</strong>
-                      <span className="support-tickets__ticket-id">#{ticket.id}</span>
+                      <details>
+                        <summary className="disclosure-label" aria-label={`Ver detalle: ${ticket.subject} (#${ticket.id})`}>
+                          Ver detalle
+                        </summary>
+                        <div className="record-details">
+                          <p className="support-tickets__message">{ticket.message || 'Sin mensaje.'}</p>
+                          <p><strong>Ticket:</strong> #{ticket.id}</p>
+                          <p><strong>Creado por:</strong> {ticket.created_by_name || ticket.created_by_email || '-'}</p>
+                          <p><strong>Creado:</strong> {formatTicketDate(ticket.created_at)}</p>
+                          {ticket.resolved_at && <p><strong>Resuelto:</strong> {formatTicketDate(ticket.resolved_at)}</p>}
+                        </div>
+                      </details>
                     </div>
                   </td>
-                  <td data-label="Detalle" className="support-tickets__message-preview">
-                    {buildMessagePreview(ticket.message)}
-                  </td>
-                  <td data-label="Creado por">{ticket.created_by_name || ticket.created_by_email || '-'}</td>
                   <td data-label="Estado">
                     <span className={getStatusClassName(ticket.status)}>
                       {ticket.status_label || STATUS_LABELS[ticket.status] || ticket.status}
                     </span>
                   </td>
-                  <td data-label="Creado">{formatTicketDate(ticket.created_at)}</td>
-                  <td data-label="Resuelto">{formatTicketDate(ticket.resolved_at)}</td>
                 </tr>
               ))}
             </tbody>

@@ -138,7 +138,7 @@ describe('navigation config', () => {
 
     const tip = getContextualTipByPath(teacher, '/subjects')
 
-    expect(tip).toMatch(/gestiona tus materias: crea contenidos/i)
+    expect(tip).toMatch(/abre una materia para consultar/i)
   })
 
   it('does not resolve contextual tip for subroute detail path', () => {

@@ -224,7 +224,7 @@ const Messages = () => {
                         onBack={handleBack}
                     />
                 ) : (
-                    <EmptyState onStartChat={() => setShowNewChatModal(true)} />
+                    <EmptyState hasConversations={conversations.length > 0} />
                 )}
             </div>
 

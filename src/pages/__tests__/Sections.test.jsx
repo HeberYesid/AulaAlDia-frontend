@@ -44,10 +44,11 @@ describe('Sections page', () => {
 
     expect(await screen.findByText('A')).toBeInTheDocument()
 
-    const sectionRow = screen.getByText('A').closest('tr')
-    expect(within(sectionRow).getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
-
-    await user.click(within(sectionRow).getByRole('button', { name: 'Eliminar' }))
+    const list = within(screen.getByRole('list', { name: 'Secciones registradas' }))
+    const section = within(list.getByRole('listitem'))
+    expect(section.getByText('Activa')).toBeVisible()
+    expect(section.getByRole('button', { name: 'Editar sección A' })).toBeVisible()
+    await user.click(section.getByRole('button', { name: 'Eliminar sección A' }))
 
     const dialog = screen.getByRole('alertdialog', { name: /eliminar secci[oó]n/i })
     await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
@@ -57,5 +58,19 @@ describe('Sections page', () => {
     })
 
     expect(await screen.findByText('No hay secciones registradas.')).toBeInTheDocument()
+  })
+
+  it('returns focus to the row and does not delete when confirmation is cancelled', async () => {
+    const user = userEvent.setup()
+    render(<Sections />)
+
+    const remove = await screen.findByRole('button', { name: 'Eliminar sección A' })
+    await user.click(remove)
+    expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(remove).toHaveFocus()
+    expect(api.delete).not.toHaveBeenCalled()
   })
 })

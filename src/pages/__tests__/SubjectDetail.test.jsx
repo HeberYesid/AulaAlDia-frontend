@@ -9,14 +9,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const useAuthMock = vi.fn()
 
-vi.mock('../../components/WelcomePanel', () => ({
-  default: () => null,
-}))
-
-vi.mock('../../components/SidebarBanner', () => ({
-  default: () => null,
-}))
-
 vi.mock('../../state/AuthContext', async () => {
   const actual = await vi.importActual('../../state/AuthContext')
   return {
@@ -159,17 +151,13 @@ describe('SubjectDetail Component', () => {
     })
   })
 
-  it('displays dashboard stats correctly', async () => {
+  it('shows section counts without repeating them in the subject heading', async () => {
     renderWithProviders(<SubjectDetail />)
     
     await waitFor(() => {
-      // Check for stats cards
-      // There are two "1"s in the stats cards (1 Student, 1 Exercise)
-      // We can look for the label and then the value associated with it
-      expect(screen.getByText('Estudiantes')).toBeInTheDocument()
-      expect(screen.getByText('Ejercicios')).toBeInTheDocument()
-      // There should be multiple "1"s (index, stats) so getAllByText is safer
-      expect(screen.getAllByText('1').length).toBeGreaterThan(0)
+      expect(screen.getByRole('tab', { name: 'Estudiantes (1)' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Ejercicios (1)' })).toBeInTheDocument()
+      expect(screen.queryByText('Escala:')).not.toBeInTheDocument()
     })
   })
 
@@ -317,8 +305,8 @@ describe('SubjectDetail Component', () => {
     const row = screen.getByRole('link', { name: 'Algebra Quiz' }).closest('tr')
     const linksInRow = within(row).getAllByRole('link')
 
+    expect(linksInRow).toHaveLength(1)
     expect(linksInRow[0]).toHaveAttribute('href', '/subjects/-1/exercises/1')
-    expect(within(row).getByRole('link', { name: /Ver detalle/i })).toHaveAttribute('href', '/subjects/-1/exercises/1')
   })
 
   it('student multi-exercise action remains scoped to selected exercise URL', async () => {
@@ -362,8 +350,7 @@ describe('SubjectDetail Component', () => {
       expect(screen.getByText(/^Mathematics$/i)).toBeInTheDocument()
     })
 
-    const geometryRow = screen.getByRole('link', { name: 'Geometry Workshop' }).closest('tr')
-    const geometryAction = within(geometryRow).getByRole('link', { name: /Ver detalle/i })
+    const geometryAction = screen.getByRole('link', { name: 'Geometry Workshop' })
     expect(geometryAction).toHaveAttribute('href', '/subjects/-1/exercises/2')
 
     await user.click(geometryAction)
@@ -409,7 +396,7 @@ describe('SubjectDetail Component', () => {
       expect(screen.getByText(/^Mathematics$/i)).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('link', { name: /Ver detalle/i }))
+    await user.click(screen.getByRole('link', { name: 'Algebra Quiz' }))
 
     expect(api.post).not.toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/v1\/courses\/exercises\/\d+\/submit\//),
@@ -419,7 +406,7 @@ describe('SubjectDetail Component', () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 
-  it('navigates from SubjectDetail "Ver detalle" to ExerciseDetail route render', async () => {
+  it('navigates from the exercise name to its detail route', async () => {
     useAuthMock.mockReturnValue({
       user: {
         id: 3,
@@ -443,7 +430,7 @@ describe('SubjectDetail Component', () => {
       expect(screen.getByText(/^Mathematics$/i)).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('link', { name: /Ver detalle/i }))
+    await user.click(screen.getByRole('link', { name: 'Algebra Quiz' }))
 
     expect(await screen.findByText('ExerciseDetail rendered for Algebra Quiz')).toBeInTheDocument()
   })

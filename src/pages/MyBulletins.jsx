@@ -16,7 +16,8 @@ export default function MyBulletins() {
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [downloadLoading, setDownloadLoading] = useState(false)
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
+  const isTutor = user?.role === 'TUTOR'
 
   const loadBulletins = useCallback(async () => {
     setLoading(true)
@@ -204,11 +205,8 @@ export default function MyBulletins() {
         <div className="my-bulletins__header-row">
           <div>
             <h1 className="my-bulletins__title">
-              📋 Mis Boletines
+              Boletines
             </h1>
-            <p className="my-bulletins__subtitle">
-              Historial de notas por periodo académico
-            </p>
           </div>
 
           {availableYears.length > 1 && (
@@ -244,7 +242,7 @@ export default function MyBulletins() {
       {groupedBulletins.map(([year, yearBulletins]) => (
         <div key={year} className="my-bulletins__year-block">
           <h2 className="my-bulletins__year-title">
-            📅 Año {year}
+             Año {year}
           </h2>
 
           <div className="my-bulletins__year-grid">
@@ -261,7 +259,7 @@ export default function MyBulletins() {
                 {/* Period card */}
                 <button
                   type="button"
-                  aria-label={`Ver boletín ${bulletin.period_label}`}
+                  aria-label={`Ver boletín ${bulletin.period_label}${isTutor && bulletin.student_name ? ` de ${bulletin.student_name}` : ''}`}
                   aria-expanded={expandedBulletinId === bulletin.id}
                   onClick={() => loadBulletinDetail(bulletin.id)}
                   onKeyDown={(e) => handleKeyDownCard(e, bulletin.id)}
@@ -270,9 +268,10 @@ export default function MyBulletins() {
                   <span className="my-bulletins__period-head">
                     <span>
                       <span className="my-bulletins__period-name">
-                        Periodo {bulletin.sequence}
+                        {(isTutor && bulletin.student_name) || `Periodo ${bulletin.sequence}`}
                       </span>
                       <span className="my-bulletins__period-date">
+                        {isTutor && bulletin.student_name && `Periodo ${bulletin.sequence} · `}
                         {new Date(bulletin.created_at).toLocaleDateString('es-CO', {
                           year: 'numeric',
                           month: 'long',
