@@ -78,7 +78,7 @@ describe('TenantOperationsAudit', () => {
 
     render(<TenantOperationsAudit />)
 
-    expect(await screen.findByText(/tabla de logs de la institución/i)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Auditoría institucional' })).toBeVisible()
     expect(await screen.findByText(/creó una materia/i)).toBeInTheDocument()
     expect(await screen.findByText(/cambió el tenant activo/i)).toBeInTheDocument()
 
@@ -95,6 +95,7 @@ describe('TenantOperationsAudit', () => {
       })
     )
 
+    await user.click(screen.getByText('Filtros', { exact: true }))
     await user.type(screen.getByLabelText(/^email$/i), 'admin@')
     await user.selectOptions(screen.getByLabelText(/categoría/i), 'ACADEMIC')
     await user.selectOptions(screen.getByLabelText(/^nivel$/i), 'low')

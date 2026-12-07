@@ -63,17 +63,19 @@ describe('Dashboard Component', () => {
     expect(await screen.findByText(/mis materias/i)).toBeInTheDocument()
   })
 
-  it('shows user name in welcome message', async () => {
-    api.get.mockResolvedValue({ data: [] })
+  it('prioriza el progreso para el acudiente y no muestra acciones docentes', async () => {
+    api.get.mockResolvedValue({ data: [{ id: 19, name: 'Ciencias', enrollments_count: 35 }] })
     vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-      user: mockTeacherUser,
+      user: { ...mockTeacherUser, role: 'TUTOR' },
       loading: false
     })
     
     renderDashboard()
     
-    expect(await screen.findByRole('heading', { name: /bienvenido/i })).toBeInTheDocument()
-    expect(screen.getByText(/teacher/i)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Ver progreso' })).toHaveAttribute('href', '/my')
+    expect(screen.getByRole('link', { name: 'Ciencias' })).toHaveAttribute('href', '/subjects/19')
+    expect(screen.queryByText('35')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Mi asistencia' })).not.toBeInTheDocument()
   })
 
   it('displays loading state', async () => {
@@ -112,7 +114,7 @@ describe('Dashboard Component', () => {
 
     renderDashboard()
 
-    expect(await screen.findByText(/select institution/i)).toBeInTheDocument()
+    expect(await screen.findByText(/selecciona tu institución/i)).toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalled()
   })
 
@@ -127,7 +129,7 @@ describe('Dashboard Component', () => {
 
     renderDashboard()
 
-    expect(await screen.findByText(/access denied/i)).toBeInTheDocument()
+    expect(await screen.findByText(/sin acceso a esta institución/i)).toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalled()
   })
 
@@ -177,7 +179,7 @@ describe('Dashboard Component', () => {
     try {
       renderDashboard()
 
-      expect(await screen.findByRole('heading', { name: /asistencia docente/i })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: /mi asistencia/i })).toBeInTheDocument()
 
       const user = userEvent.setup()
       const checkInButton = await screen.findByRole('button', { name: /marcar entrada/i })
@@ -197,7 +199,7 @@ describe('Dashboard Component', () => {
     }
   })
 
-  it('shows current day label in teacher attendance card', async () => {
+  it('keeps the attendance history available from the teacher dashboard', async () => {
     api.get.mockResolvedValue({ data: [] })
     vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
       user: mockTeacherUser,
@@ -210,7 +212,7 @@ describe('Dashboard Component', () => {
 
     renderDashboard()
 
-    expect(await screen.findByText(/hoy:/i)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Ver historial' })).toHaveAttribute('href', '/teacher-attendance/history')
   })
 
   it('hides attendance actions on non-working days', async () => {
@@ -261,7 +263,7 @@ describe('Dashboard Component', () => {
     try {
       renderDashboard()
 
-      expect(await screen.findByText(/ya registraste entrada y salida hoy/i)).toBeInTheDocument()
+      expect(await screen.findByText(/ya registraste tu entrada y salida de hoy/i)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /marcar entrada/i })).not.toBeInTheDocument()
     } finally {
       getDaySpy.mockRestore()
@@ -299,6 +301,7 @@ describe('Dashboard Component', () => {
 
       const user = userEvent.setup()
       const checkOutButton = await screen.findByRole('button', { name: /marcar salida/i })
+      expect(screen.queryByRole('button', { name: /marcar entrada/i })).not.toBeInTheDocument()
       await user.click(checkOutButton)
 
       expect(await screen.findByRole('alertdialog')).toBeInTheDocument()

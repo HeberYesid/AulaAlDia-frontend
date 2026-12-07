@@ -1,14 +1,18 @@
 import { useEffect, useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/axios'
 import StatusBadge from '../components/StatusBadge'
+import { useAuth } from '../state/AuthContext'
 import { getApiErrorMessage } from '../utils/apiErrorMessage'
 
 const DEFAULT_PASSING_GRADE = 3
 
 export default function MyResults() {
+  const isTutor = useAuth()?.user?.role === 'TUTOR'
   const [enrs, setEnrs] = useState([])
   const [loading, setLoading] = useState(true)
   const [exportError, setExportError] = useState('')
+  const [loadError, setLoadError] = useState('')
 
   const officialStatusMeta = {
     DRAFT: { label: 'Borrador', color: 'var(--text-muted)' },
@@ -18,9 +22,12 @@ export default function MyResults() {
 
   async function load() {
     setLoading(true)
+    setLoadError('')
     try {
       const { data } = await api.get('/api/v1/courses/my-enrollments/')
       setEnrs(data.enrollments || [])
+    } catch {
+      setLoadError('No se pudieron cargar los resultados.')
     } finally {
       setLoading(false)
     }
@@ -32,7 +39,7 @@ export default function MyResults() {
 
   // Calcular estadísticas generales
   const globalStats = useMemo(() => {
-    if (enrs.length === 0) return null
+    if (isTutor || enrs.length === 0) return null
     
     let totalGraded = 0, totalSubmitted = 0, totalExercises = 0
     let totalAverageScores = 0
@@ -60,8 +67,8 @@ export default function MyResults() {
       }
     })
     
-    const avgGrade = materiasConNotas > 0 ? (sumGrades / materiasConNotas).toFixed(2) : 0
-    const avgExerciseScore = materiasConPromedio > 0 ? (totalAverageScores / materiasConPromedio).toFixed(2) : 0
+    const avgGrade = materiasConNotas > 0 ? (sumGrades / materiasConNotas).toFixed(2) : 'Sin publicar'
+    const avgExerciseScore = materiasConPromedio > 0 ? (totalAverageScores / materiasConPromedio).toFixed(2) : 'Sin calificar'
     
     return {
       totalMaterias: enrs.length,
@@ -73,11 +80,7 @@ export default function MyResults() {
       totalAbsences,
       unjustifiedAbsences
     }
-  }, [enrs])
-
-  const gradedSubjects = useMemo(() => {
-    return enrs.filter((enrollment) => enrollment.stats?.grade != null)
-  }, [enrs])
+  }, [enrs, isTutor])
 
   // Exportar resultados a CSV
   async function exportToCSV() {
@@ -132,7 +135,7 @@ export default function MyResults() {
 
   if (loading) {
     return (
-      <div className="card">
+      <div className="card card--static">
         <div className="loading">
           <div className="spinner"></div>
           <span>Cargando resultados...</span>
@@ -141,14 +144,19 @@ export default function MyResults() {
     )
   }
 
-  if (enrs.length === 0) {
+  if (loadError || enrs.length === 0) {
     return (
-      <div className="card">
-        <div style={{ textAlign: 'center', padding: 'var(--space-2xl)', color: 'var(--text-muted)' }}>
-          <h2 style={{ margin: '1rem 0', color: 'var(--text-primary)' }}>No estás inscrito en ninguna materia</h2>
-          <p>Contacta con tu profesor para que te inscriba en las materias correspondientes</p>
-        </div>
-      </div>
+      <section className="card card--static">
+        <h1>Resultados por materia</h1>
+        {loadError ? (
+          <>
+            <p role="alert">{loadError}</p>
+            <button className="btn secondary" type="button" onClick={load}>Reintentar</button>
+          </>
+        ) : (
+          <p>{isTutor ? 'No hay resultados de estudiantes vinculados a tu cuenta.' : 'No estás inscrito en ninguna materia'}</p>
+        )}
+      </section>
     )
   }
 
@@ -159,76 +167,20 @@ export default function MyResults() {
           {exportError}
         </div>
       )}
-      {/* Header con estadísticas globales */}
-      {globalStats && (
-        <div className="card" style={{ marginTop: 'var(--space-lg)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)' }}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 'var(--font-size-3xl)', color: 'var(--text-primary)' }}>Mis Resultados</h1>
-              <p style={{ margin: '0.5rem 0 0 0', color: 'var(--text-secondary)' }}>Resumen completo de tu rendimiento académico</p>
-            </div>
-            <button 
-              className="btn secondary"
-              onClick={exportToCSV}
-              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}
-            >
-              Exportar CSV
-            </button>
-          </div>
-
-          {/* Tarjetas de estadísticas */}
-          <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--primary)' }}>{globalStats.totalMaterias}</div>
-              <div className="stat-label">Materias</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--text-primary)' }}>{globalStats.avgGrade}</div>
-              <div className="stat-label">Nota Promedio</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--success)' }}>{globalStats.totalGraded}</div>
-              <div className="stat-label">Calificados</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--warning)' }}>{globalStats.totalSubmitted}</div>
-              <div className="stat-label">Entregados</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--danger)' }}>{globalStats.avgExerciseScore}</div>
-              <div className="stat-label">Promedio ejercicios</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--accent)' }}>{globalStats.totalExercises}</div>
-              <div className="stat-label">Resultados</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--danger)' }}>{globalStats.totalAbsences}</div>
-              <div className="stat-label">Faltas</div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="card" style={{ marginTop: 'var(--space-lg)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: 'var(--space-lg)' }}>
-          <div>
-            <h2 style={{ margin: 0 }}>Detalle por materia</h2>
-            <p style={{ margin: '0.5rem 0 0 0', color: 'var(--text-secondary)' }}>
-              Consulta tu nota final numérica y el avance por asignatura.
-            </p>
-          </div>
+      <section className="card card--static">
+        <div className="section-header">
+          <h1>Resultados por materia</h1>
+          <button type="button" className="btn secondary" onClick={exportToCSV}>Exportar CSV</button>
         </div>
 
         <div className="data-table">
           <table className="table mobile-card-view">
             <thead>
               <tr>
+                {isTutor && <th scope="col">Estudiante</th>}
                 <th scope="col">Materia</th>
                 <th scope="col">Nota final</th>
-                <th scope="col">Promedio ejercicios</th>
                 <th scope="col">Progreso</th>
-                <th scope="col">Faltas</th>
               </tr>
             </thead>
             <tbody>
@@ -245,8 +197,11 @@ export default function MyResults() {
 
                 return (
                   <tr key={enrollment.enrollment_id}>
+                    {isTutor && <td data-label="Estudiante">{enrollment.student_name || enrollment.student_email || '—'}</td>}
                     <td data-label="Materia">
-                      <strong>{enrollment.subject_name}</strong>
+                      {enrollment.subject_id ? (
+                        <Link className="u-link" to={`/subjects/${enrollment.subject_id}`}>{enrollment.subject_name}</Link>
+                      ) : <strong>{enrollment.subject_name}</strong>}
                       {statusMeta && (
                         <div style={{ marginTop: 'var(--space-xs)', fontSize: 'var(--font-size-xs)', color: statusMeta.color, fontWeight: 700 }}>
                           {statusMeta.label}
@@ -264,19 +219,19 @@ export default function MyResults() {
                         <span className="notice">Sin nota final</span>
                       )}
                     </td>
-                    <td data-label="Promedio ejercicios">
-                      {averageScore != null ? (
-                        <span style={{ color: Number(averageScore) >= DEFAULT_PASSING_GRADE ? 'var(--success)' : 'var(--danger)', fontWeight: 600 }}>
-                          {Number(averageScore).toFixed(2)}
-                        </span>
-                      ) : 'N/A'}
-                    </td>
                     <td data-label="Progreso">
                       {gradedCount}/{totalExercises} calificados
-                    </td>
-                    <td data-label="Faltas">
-                      {totalAbsences}
-                      {unjustifiedAbsences > 0 ? ` (${unjustifiedAbsences} sin justificar)` : ''}
+                      <details>
+                        <summary className="disclosure-label">Promedio y faltas</summary>
+                        <p className="record-details">
+                          Promedio de ejercicios: {averageScore != null ? (
+                            <strong style={{ color: Number(averageScore) >= DEFAULT_PASSING_GRADE ? 'var(--success)' : 'var(--danger)' }}>
+                              {Number(averageScore).toFixed(2)}
+                            </strong>
+                          ) : 'Sin calificar'}
+                        </p>
+                        <p className="record-details">Faltas: {totalAbsences}{unjustifiedAbsences > 0 ? ` (${unjustifiedAbsences} sin justificar)` : ''}</p>
+                      </details>
                       {stats.financial_hold_active && stats.financial_hold_message ? (
                         <div className="notice danger" style={{ marginTop: 'var(--space-xs)' }}>
                           {stats.financial_hold_message}
@@ -302,12 +257,19 @@ export default function MyResults() {
           </table>
         </div>
 
-        {gradedSubjects.length === 0 ? (
-          <p className="notice" style={{ marginTop: 'var(--space-md)', marginBottom: 0 }}>
-            Tus materias aún no tienen notas finales publicadas.
-          </p>
-        ) : null}
-      </div>
+      </section>
+      {globalStats && (
+        <details className="card card--static">
+          <summary className="disclosure-label">Resumen general</summary>
+          <ul className="dashboard-list">
+            <li>{globalStats.totalMaterias} materias</li>
+            <li>Nota final promedio: {globalStats.avgGrade}</li>
+            <li>Promedio de ejercicios: {globalStats.avgExerciseScore}</li>
+            <li>{globalStats.totalGraded} ejercicios calificados de {globalStats.totalExercises} · {globalStats.totalSubmitted} entregados sin calificar</li>
+            <li>{globalStats.totalAbsences} faltas · {globalStats.unjustifiedAbsences} sin justificar</li>
+          </ul>
+        </details>
+      )}
     </div>
   )
 }

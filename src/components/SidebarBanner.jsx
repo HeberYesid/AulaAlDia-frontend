@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/axios'
 import { renderSafeMarkdown } from '../utils/markdown'
 import { unwrapListData } from '../utils/pagination'
@@ -10,22 +11,23 @@ function toDate(value) {
   return parsed
 }
 
-export default function SidebarBanner() {
+export default function SidebarBanner({ showEvents = true }) {
   const [events, setEvents] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [loading, setLoading] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
+  const [error, setError] = useState(false)
 
-  const loadData = useCallback(async () => {
+  async function loadData() {
     setLoading(true)
+    setError(false)
 
     try {
       const [eventsRes, annRes] = await Promise.all([
-        api.get('/api/v1/courses/calendar/all_events/'),
+        showEvents ? api.get('/api/v1/courses/calendar/all_events/') : null,
         api.get('/api/v1/courses/announcements/')
       ])
 
-      const allEvents = unwrapListData(eventsRes.data)
+      const allEvents = unwrapListData(eventsRes?.data)
       const allAnnouncements = unwrapListData(annRes.data)
 
       const now = new Date()
@@ -46,131 +48,55 @@ export default function SidebarBanner() {
 
       setEvents(upcomingEvents)
       setAnnouncements(allAnnouncements.filter(a => a.is_active).slice(0, 5))
-    } catch (err) {
-      console.error('Error loading sidebar data:', err)
+    } catch {
+      setError(true)
     } finally {
       setLoading(false)
     }
-  }, [])
-
-  useEffect(() => {
-    loadData()
-  }, [loadData])
-
-  useEffect(() => {
-    if (!isOpen) return
-    loadData()
-  }, [isOpen, loadData])
-
-  // Prevenir scroll en el body cuando el panel está abierto
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isOpen])
+  }
 
   return (
-    <>
-      <button 
-        className="sidebar-banner-toggle" 
-        onClick={() => setIsOpen(true)}
-        aria-label="Abrir Novedades"
-      >
-        <span>📢</span> Novedades
-      </button>
-
-      <div 
-        className={`sidebar-banner-backdrop ${isOpen ? 'open' : ''}`}
-        onClick={() => setIsOpen(false)}
-        aria-hidden="true"
-      />
-
-      <aside 
-        className={`sidebar-banner ${isOpen ? 'open' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Panel de novedades y eventos"
-      >
-        <div className="sidebar-banner__header">
-          <h2>Centro de Novedades</h2>
-          <button 
-            className="sidebar-banner__close" 
-            onClick={() => setIsOpen(false)}
-            aria-label="Cerrar panel"
-            title="Cerrar"
-          >
-            &times;
-          </button>
-        </div>
-
-        <div className="sidebar-banner__section">
-          <h3 className="sidebar-banner__section-title">
-            <span>📣</span> Anuncios Generales
-          </h3>
-          {loading ? (
-            <div className="sidebar-banner__empty">Cargando anuncios...</div>
-          ) : announcements.length === 0 ? (
-            <div className="sidebar-banner__empty">No hay anuncios generales en este momento.</div>
-          ) : (
-            announcements.map((ann, idx) => (
-              <div key={ann.id || idx} className="sidebar-banner__announcement" style={{marginBottom: "1rem"}}>
-                <strong>{ann.title}</strong>
-                <div
-                  className="sidebar-banner__announcement-copy markdown-content"
-                  style={{ marginTop: '0.35rem' }}
-                  dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(ann.content) || '<p></p>' }}
-                />
-                <small className="sidebar-banner__announcement-meta">
-                  {new Date(ann.created_at).toLocaleDateString('es-CO')}
-                </small>
-              </div>
-            ))
+    <details className="card card--static" onToggle={(event) => {
+      if (event.target === event.currentTarget && event.currentTarget.open && !loading) void loadData()
+    }}>
+      <summary className="disclosure-label">{showEvents ? 'Comunicados y próximos eventos' : 'Comunicados institucionales'}</summary>
+      {loading ? <p role="status">Cargando comunicados…</p> : error ? (
+        <p role="alert">No se pudieron cargar los comunicados. Cierra y vuelve a abrir la sección para reintentar.</p>
+      ) : (
+        <>
+          {announcements.length === 0 ? <p>No hay comunicados vigentes.</p> : (
+            <ul className="dashboard-list">
+              {announcements.map((announcement, index) => (
+                <li key={announcement.id || index}>
+                  <details>
+                    <summary className="disclosure-label">{announcement.title}</summary>
+                    <div className="markdown-content" dangerouslySetInnerHTML={{ __html: renderSafeMarkdown(announcement.content) }} />
+                    <span className="dashboard-list__meta">{toDate(announcement.created_at)?.toLocaleDateString('es-CO')}</span>
+                  </details>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-
-        <div className="sidebar-banner__section">
-          <h3 className="sidebar-banner__section-title">
-            <span>📅</span> Próximos Eventos
-          </h3>
-          
-          {loading ? (
-            <div className="sidebar-banner__empty">
-              <div className="spinner" style={{width: '20px', height: '20px', margin: '0 auto 0.5rem auto'}}></div>
-              Cargando eventos...
-            </div>
-          ) : events.length === 0 ? (
-            <div className="sidebar-banner__empty">No hay eventos próximos agendados.</div>
-          ) : (
-            <div className="sidebar-banner__events-list">
-              {events.map((event, idx) => {
-                const startDate = toDate(event.start || event.start_time || event.date)
-                return (
-                  <div key={event.id || idx} className="sidebar-banner__event">
-                    <div className="sidebar-banner__event-title">
-                      {event.title || 'Evento Institucional'}
-                    </div>
-                    <div className="sidebar-banner__event-date">
-                      <span>🕒</span>
-                      {startDate ? startDate.toLocaleDateString('es-CO', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      }) : 'Fecha por definir'}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+          {showEvents && (
+            <>
+              <h2>Próximos eventos</h2>
+              {events.length === 0 ? <p>No hay eventos próximos.</p> : (
+                <ul className="dashboard-list">
+                  {events.map((event, index) => (
+                    <li key={event.id || index}>
+                      <strong>{event.title || 'Evento institucional'}</strong>
+                      <span className="dashboard-list__meta">
+                        {toDate(event.start || event.start_time || event.date)?.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link className="u-link" to="/calendar">Ver calendario</Link>
+            </>
           )}
-        </div>
-      </aside>
-    </>
+        </>
+      )}
+    </details>
   )
 }

@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MyResults from '../MyResults';
 import { api } from '../../api/axios';
+import { useAuth } from '../../state/AuthContext';
+
+vi.mock('../../state/AuthContext', () => ({ useAuth: vi.fn() }));
 
 vi.mock('../../api/axios', () => ({
   api: {
@@ -14,6 +17,7 @@ vi.mock('../../api/axios', () => ({
 describe('MyResults page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAuth.mockReturnValue({ user: { role: 'STUDENT' } });
   });
 
   it('renders loading initially', () => {
@@ -67,12 +71,16 @@ describe('MyResults page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Mis Resultados')).toBeInTheDocument();
+      expect(screen.getByText('Resultados por materia')).toBeInTheDocument();
       expect(screen.getByText('Math')).toBeInTheDocument();
       expect(screen.getByText('5/5 calificados')).toBeInTheDocument();
       expect(screen.getByText('Emitido')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Descargar boletín oficial/i })).toBeInTheDocument();
     });
+    const summary = screen.getByText('Resumen general');
+    expect(screen.getByText('Nota final promedio: 4.50')).not.toBeVisible();
+    await userEvent.setup().click(summary);
+    expect(screen.getByText('Nota final promedio: 4.50')).toBeVisible();
   });
 
   it('shows financial hold warning for issued bulletin without download permission', async () => {
@@ -106,6 +114,20 @@ describe('MyResults page', () => {
       expect(screen.getByText(/Bloqueado por deuda financiera/i)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Descargar boletín oficial/i })).not.toBeInTheDocument();
     });
+  });
+
+  it('identifica a cada estudiante sin mezclar sus notas para el acudiente', async () => {
+    useAuth.mockReturnValue({ user: { role: 'TUTOR' } });
+    api.get.mockResolvedValueOnce({ data: { enrollments: [
+      { enrollment_id: 1, subject_name: 'Matemáticas', student_name: 'Ana Pérez', stats: { grade: 4.5 } },
+      { enrollment_id: 2, subject_name: 'Matemáticas', student_name: 'Luis Pérez', stats: { grade: 3.2 } },
+    ] } });
+
+    render(<MemoryRouter><MyResults /></MemoryRouter>);
+
+    expect((await screen.findByText('Ana Pérez')).closest('tr')).toHaveTextContent('Nota: 4.50');
+    expect(screen.getByText('Luis Pérez').closest('tr')).toHaveTextContent('Nota: 3.20');
+    expect(screen.queryByText('Resumen general')).not.toBeInTheDocument();
   });
 
   it('calls exportToCSV when button is clicked', async () => {

@@ -115,6 +115,8 @@ describe('AdminUsers', () => {
     render(<AdminUsers />)
     await screen.findByText('Teacher Demo')
 
+    expect(screen.getByText('Crear usuario')).not.toBeVisible()
+    await user.click(screen.getByText('Nuevo usuario'))
     await user.selectOptions(screen.getByLabelText(/^Rol$/i), 'STUDENT')
     await user.type(screen.getByLabelText(/Correo/i), 'new-user@example.com')
     await user.type(screen.getByLabelText(/^Nombre$/i), 'New')

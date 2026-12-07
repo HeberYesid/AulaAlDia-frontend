@@ -8,7 +8,6 @@ import es from 'date-fns/locale/es'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import { api } from '../api/axios'
 import { renderSafeMarkdown } from '../utils/markdown'
-import { useAuth } from '../state/AuthContext'
 
 const locales = {
   'es': es,
@@ -23,7 +22,6 @@ const localizer = dateFnsLocalizer({
 })
 
 export default function CalendarPage() {
-  const { user } = useAuth()
   const [events, setEvents] = useState([])
   const [subjects, setSubjects] = useState([])
   const [selectedSubject, setSelectedSubject] = useState('')
@@ -88,10 +86,10 @@ export default function CalendarPage() {
   return (
     <>
     <div className="calendar-page">
-      <div className="header-actions" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="section-header">
         <h1>Calendario Académico</h1>
         
-        <div className="filters">
+        {subjects.length > 0 && <div className="filters">
           <select 
             value={selectedSubject} 
             onChange={(e) => setSelectedSubject(e.target.value)}
@@ -105,7 +103,7 @@ export default function CalendarPage() {
               </option>
             ))}
           </select>
-        </div>
+        </div>}
       </div>
 
       <div style={{ height: '700px', backgroundColor: 'var(--bg-card)', padding: '20px', borderRadius: '8px' }}>

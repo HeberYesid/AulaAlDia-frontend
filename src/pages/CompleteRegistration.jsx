@@ -16,11 +16,10 @@ export default function CompleteRegistration() {
 
   const [invitationCode, setInvitationCode] = useState(new URLSearchParams(location.search).get('code')?.trim().toUpperCase() || '')
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   const tenantIdFromQuery = new URLSearchParams(location.search).get('tenant_id')?.trim() || null
-  const effectiveTenantId = tenantIdFromQuery || activeTenantId || null
+  const homePath = user?.role === 'ADMIN' ? '/admin/dashboard' : '/'
 
   useEffect(() => {
     if (!tenantIdFromQuery) return
@@ -33,7 +32,7 @@ export default function CompleteRegistration() {
     setError('')
 
     if (!invitationCode) {
-      setError('Ingresa un codigo de invitacion valido para acceder como profesor o acudiente.')
+      setError('Ingresa un código de invitación válido.')
       return
     }
 
@@ -43,13 +42,12 @@ export default function CompleteRegistration() {
         invitation_code: invitationCode,
       })
       updateUser(data.user)
-      setSuccess(data.message || 'Registro restringido completado correctamente.')
       navigate('/')
     } catch (err) {
       const d = err.response?.data
       setError(d?.error || d?.detail || getApiErrorMessage(err, {
-        action: 'completar el acceso restringido',
-        fallback: 'No se pudo completar el acceso restringido. Verifica el codigo de invitacion e intentalo nuevamente.',
+        action: 'aplicar la invitación',
+        fallback: 'No se pudo aplicar la invitación. Verifica el código e inténtalo de nuevo.',
       }))
     } finally {
       setIsLoading(false)
@@ -60,42 +58,25 @@ export default function CompleteRegistration() {
     <div className="auth-container">
       <div className="auth-card fade-in">
         <div className="auth-header">
-          <h1><span className="auth-icon"></span> Bienvenido/a{user?.first_name ? `, ${user.first_name}` : ''}!</h1>
-          <p>Tu cuenta de Google fue registrada como <strong>Estudiante</strong>.</p>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-size-sm)' }}>
-            Si recibiste una invitacion de Profesor o Acudiente, ingresa el codigo para completar ese acceso restringido.
-          </p>
+          <h1>Completar registro</h1>
+          <p>Ingresa el código que recibiste por correo.</p>
         </div>
 
         <form onSubmit={handleUpgrade} className="auth-form">
-          {effectiveTenantId && (
-            <div className="alert success" role="status" aria-live="polite">
-              Institucion activa detectada para este flujo.
-            </div>
-          )}
-
           <div className="form-group">
-            <label htmlFor="complete-registration-code">Codigo de Invitacion</label>
+            <label htmlFor="complete-registration-code">Código de invitación</label>
             <input
               id="complete-registration-code"
               value={invitationCode}
               onChange={(event) => setInvitationCode(event.target.value.toUpperCase())}
               type="text"
-              placeholder="Codigo recibido por email"
-              style={{ fontFamily: 'monospace', fontWeight: 'bold', letterSpacing: '2px' }}
+              spellCheck={false}
               required
             />
-            <small style={{ color: 'var(--text-muted)', fontSize: 'var(--font-size-xs)' }}>
-              El backend validara el rol y la institucion desde la invitacion, no desde una seleccion libre.
-            </small>
           </div>
 
-          {success && (
-            <div className="alert success">{success}</div>
-          )}
-
           {error && (
-            <div className="alert error">❌ {error}</div>
+            <div className="alert error" role="alert">{error}</div>
           )}
 
           <button
@@ -104,21 +85,26 @@ export default function CompleteRegistration() {
             disabled={isLoading || !invitationCode}
           >
             {isLoading ? (
-              <><div className="spinner"></div>Validando invitacion...</>
+              <><div className="spinner" aria-hidden="true"></div>Validando invitación...</>
             ) : (
-              <>Completar acceso restringido</>
+              'Aplicar invitación'
             )}
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-          <Link
-            to="/"
-            style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-size-sm)' }}
-          >
-            Continuar como Estudiante →
+        <div className="auth-footer">
+          <Link className="u-link" to={homePath}>
+            {user?.role === 'STUDENT' ? 'Continuar como estudiante' : 'Volver al inicio'}
           </Link>
         </div>
+
+        <details className="record-details">
+          <summary className="disclosure-label">Ayuda con la invitación</summary>
+          <p>La invitación indica si tendrás acceso como docente o acudiente y a qué institución corresponde.</p>
+          {(tenantIdFromQuery || activeTenantId) && (
+            <p>El código debe corresponder a la institución activa para este registro.</p>
+          )}
+        </details>
       </div>
     </div>
   )

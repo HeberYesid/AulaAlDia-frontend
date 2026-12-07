@@ -76,7 +76,6 @@ export default function AppTour() {
     isActive,
     isCompleted,
     pauseTour,
-    restartTour,
     skipTour,
     completeCurrentModule,
   } = useTour()
@@ -123,16 +122,6 @@ export default function AppTour() {
     }
     setIsFinishing(false)
   }, [currentModuleIndex])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.restartAppTour = () => {
-      setWelcomeDone(false)
-      setIsFinishing(false)
-      setStepIndex(0)
-      restartTour()
-    }
-  }, [restartTour])
 
   if (!user?.role || isCompleted || !isActive || steps.length === 0) {
     return null
@@ -258,10 +247,4 @@ export default function AppTour() {
       }}
     />
   )
-}
-
-export function resetTour() {
-  if (typeof window !== 'undefined' && typeof window.restartAppTour === 'function') {
-    window.restartAppTour()
-  }
 }

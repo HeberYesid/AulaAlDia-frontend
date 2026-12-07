@@ -81,11 +81,37 @@ describe('MyBulletins page', () => {
     renderComponent()
 
     await waitFor(() => {
-      expect(screen.getByText(/Mis Boletines/)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Boletines' })).toBeInTheDocument()
       expect(screen.getByText(/Año 2023/)).toBeInTheDocument()
       expect(screen.getByText('Periodo 1')).toBeInTheDocument()
       expect(screen.getByText('Aprobado')).toBeInTheDocument()
     })
+  })
+
+  it('identifies each linked student before opening bulletins for the same period', async () => {
+    useAuth.mockReturnValue({ user: { id: 1, role: 'TUTOR' }, logout: vi.fn() })
+    const bulletin = {
+      year: 2026,
+      sequence: 3,
+      period_label: 'Tercer periodo',
+      average_grade: 4.4,
+      total_subjects: 1,
+      official_status: 'ISSUED',
+      created_at: '2026-12-01T00:00:00Z',
+    }
+    api.get.mockResolvedValueOnce({ data: { bulletins: [
+      { ...bulletin, id: 21, student_name: 'Sofía Martínez' },
+      { ...bulletin, id: 22, student_name: 'Mateo Martínez' },
+    ] } })
+
+    renderComponent()
+
+    for (const name of ['Sofía Martínez', 'Mateo Martínez']) {
+      const card = await screen.findByRole('button', { name: `Ver boletín Tercer periodo de ${name}` })
+      expect(card).toHaveTextContent(name)
+      expect(card).toHaveAttribute('aria-expanded', 'false')
+    }
+    expect(api.get).toHaveBeenCalledTimes(1)
   })
 
   it('expands bulletin detail on click', async () => {

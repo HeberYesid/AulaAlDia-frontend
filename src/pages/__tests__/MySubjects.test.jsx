@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import MySubjects from '../MySubjects';
 import { api } from '../../api/axios';
 
+vi.mock('../../state/AuthContext', () => ({ useAuth: () => ({ user: { role: 'STUDENT' } }) }));
+
 vi.mock('../../api/axios', () => ({
   api: {
     get: vi.fn(),
@@ -37,7 +39,7 @@ describe('MySubjects page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('No estás inscrito en ninguna materia')).toBeInTheDocument();
+      expect(screen.getByText('No estás inscrito en ninguna materia.')).toBeInTheDocument();
     });
   });
 
@@ -59,13 +61,10 @@ describe('MySubjects page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Mis Materias')).toBeInTheDocument();
+      expect(screen.getByText('Mis materias')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Math')).toBeInTheDocument();
-    
-    // Click the "Ver" button
-    await user.click(screen.getByRole('button', { name: /ver/i }));
+    await user.click(await screen.findByRole('link', { name: 'Math' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('subject-detail-page')).toBeInTheDocument();

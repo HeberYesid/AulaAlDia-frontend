@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import NotificationBell from './NotificationBell'
 import { getBrandInitials } from '../utils/branding'
 import { getNavigationSections } from '../utils/navigation'
@@ -38,6 +38,13 @@ export default function Sidebar() {
     }
   })
   const [mobileOpen, setMobileOpen] = useState(false)
+  const mobileTrigger = useRef(null)
+  const mobileClose = useRef(null)
+
+  function closeMobileMenu() {
+    setMobileOpen(false)
+    mobileTrigger.current?.focus()
+  }
 
   // Sync has-sidebar body class — lets public pages opt out of sidebar margin
   useEffect(() => {
@@ -54,15 +61,18 @@ export default function Sidebar() {
     }
   }, [collapsed])
 
-  // Close mobile sidebar on route change
+  // Close the menu when the URL changes.
   useEffect(() => {
     setMobileOpen(false)
   }, [location.pathname])
 
   // Close mobile sidebar on Escape key
   useEffect(() => {
+    if (!mobileOpen) return
+
+    mobileClose.current?.focus({ preventScroll: true })
     function handleKeyDown(e) {
-      if (e.key === 'Escape' && mobileOpen) setMobileOpen(false)
+      if (e.key === 'Escape') closeMobileMenu()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
@@ -87,7 +97,7 @@ export default function Sidebar() {
   }
 
   function isActive(path) {
-    if (path === '/') return location.pathname === '/'
+    if (path === '/') return location.pathname === '/' || location.pathname === '/dashboard'
     return location.pathname === path || location.pathname.startsWith(path + '/')
   }
 
@@ -117,6 +127,8 @@ export default function Sidebar() {
     <>
       {/* Mobile hamburger — fixed top-left, only visible on mobile */}
       <button
+        ref={mobileTrigger}
+        type="button"
         className="sidebar-hamburger"
         onClick={() => setMobileOpen(true)}
         aria-label="Abrir menú"
@@ -131,15 +143,16 @@ export default function Sidebar() {
         <button
           type="button"
           className="sidebar-overlay"
-          onClick={() => setMobileOpen(false)}
-          aria-label="Cerrar menú"
+          tabIndex={-1}
+          onClick={closeMobileMenu}
+          aria-label="Cerrar menú lateral"
         />
       )}
 
       <aside id="sidebar" className={sidebarClasses} aria-label="Navegación principal">
         {/* Brand + collapse toggle */}
         <div className="sidebar__brand">
-          <Link to="/" className="sidebar__logo" aria-label={`${brandName} — Inicio`}>
+          <Link to="/" className="sidebar__logo" aria-label={`${brandName} — Inicio`} title={brandName}>
             {showImageLogo ? (
               <img
                 src={logoUrl}
@@ -157,8 +170,10 @@ export default function Sidebar() {
 
           {/* Close button on mobile */}
           <button
+            ref={mobileClose}
+            type="button"
             className="sidebar__close-btn"
-            onClick={() => setMobileOpen(false)}
+            onClick={closeMobileMenu}
             aria-label="Cerrar menú"
           >
             <X size={18} />
@@ -207,14 +222,14 @@ export default function Sidebar() {
             to="/profile"
             className={`sidebar__nav-item sidebar__profile ${isActive('/profile') ? 'sidebar__nav-item--active' : ''}`}
             aria-current={isActive('/profile') ? 'page' : undefined}
-            title={collapsed ? 'Perfil' : undefined}
+            aria-label="Mi perfil"
           >
             <span className="sidebar__nav-icon">
               <User size={20} strokeWidth={1.75} />
             </span>
             {!collapsed && (
               <span className="sidebar__nav-label">
-                {user.first_name ? user.first_name : 'Perfil'}
+                Mi perfil
               </span>
             )}
           </Link>

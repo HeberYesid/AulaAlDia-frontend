@@ -63,8 +63,10 @@ describe('Notifications page', () => {
     await waitFor(() => {
       expect(screen.getByText('Tienes 1 notificación sin leer')).toBeInTheDocument();
       expect(screen.getByText('New Grade')).toBeInTheDocument();
-      expect(screen.getByText('Meeting tomorrow')).toBeInTheDocument();
     });
+    expect(screen.getByText('Meeting tomorrow')).not.toBeVisible();
+    await userEvent.setup().click(screen.getByText('New Event'));
+    expect(screen.getByText('Meeting tomorrow')).toBeVisible();
   });
 
   it('allows marking a notification as read/unread', async () => {

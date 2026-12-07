@@ -45,11 +45,11 @@ function resolveSubjectTeacher(subject) {
 
 export default function Subjects() {
   const { user } = useAuth()
+  const showTeacherAssignment = user?.role === 'ADMIN'
 
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [openGroupKeys, setOpenGroupKeys] = useState(new Set())
 
   const subjectsByGrade = useMemo(() => {
@@ -148,15 +148,11 @@ export default function Subjects() {
 
   return (
     <div>
-      <Alert type="success" message={success} />
       <Alert type="error" message={error} />
 
       <div className="admin-page sections-page subjects-page">
         <div className="sections-page__header">
           <h1>Gestión de Materias</h1>
-          <p className="subjects-page__helper">
-            Las materias se generan automáticamente desde las mallas asignadas a cada curso.
-          </p>
         </div>
 
         <div className="card sections-page__list-card">
@@ -206,39 +202,30 @@ export default function Subjects() {
                     </span>
                   </summary>
 
-                  <div className="subjects-grade-content">
-                    <div className="table-container sections-table-container">
-                      <table className="table mobile-card-view sections-table subjects-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Curso</th>
-                            <th scope="col">Docente</th>
-                            <th scope="col">Acciones</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {group.subjects.map((subject) => (
-                            <tr key={subject.id}>
-                              <td data-label="Nombre">{subject.name}</td>
-                              <td data-label="Curso">{resolveSubjectCourse(subject)}</td>
-                              <td data-label="Docente">{resolveSubjectTeacher(subject)}</td>
-                              <td data-label="Acciones">
-                                <div className="subjects-table__actions">
-                                  <Link
-                                    className="btn secondary"
-                                    to={`/subjects/-${subject.id}`}
-                                  >
-                                    Ver
-                                  </Link>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  <ul className="dashboard-list subjects-grade-content" role="list">
+                    {group.subjects.map((subject) => {
+                      const course = resolveSubjectCourse(subject)
+
+                      return (
+                        <li key={subject.id}>
+                          <div>
+                            <strong>{subject.name}</strong>
+                            <span className="dashboard-list__meta">{course}</span>
+                            {showTeacherAssignment && (
+                              <span className="dashboard-list__meta">{resolveSubjectTeacher(subject)}</span>
+                            )}
+                          </div>
+                          <Link
+                            className="btn secondary"
+                            to={`/subjects/-${subject.id}`}
+                            aria-label={`Ver ${subject.name} de ${course}`}
+                          >
+                            Ver
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </details>
               ))}
             </div>

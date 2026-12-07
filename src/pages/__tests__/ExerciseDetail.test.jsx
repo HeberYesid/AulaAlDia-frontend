@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ExerciseDetailPage from '../ExerciseDetail'
@@ -37,8 +37,10 @@ describe('ExerciseDetail page', () => {
     api.post.mockReset()
   })
 
-  it('renders teacher submissions section for teacher role', async () => {
-    useAuthMock.mockReturnValue({ user: { role: 'TEACHER', email: 'teacher@test.com' } })
+  it.each(['TEACHER', 'ADMIN', 'TUTOR'])('reveals a submission comment and update date on demand for %s', async (role) => {
+    useAuthMock.mockReturnValue({ user: { role, email: 'staff@test.com' } })
+    const updatedAt = '2026-03-09T12:00:00Z'
+    const downloadUrl = '/api/v1/courses/results/1/download-submission/'
 
     api.get
       .mockResolvedValueOnce({ data: { id: 10, name: 'Matemáticas', code: 'MAT10' } })
@@ -60,10 +62,11 @@ describe('ExerciseDetail page', () => {
             student_name: 'Student Test',
             score: 4.5,
             status: 'SUBMITTED',
-            submission_download_url: '/api/v1/courses/results/1/download-submission/',
-            updated_at: '2026-03-09T12:00:00Z',
+            submission_download_url: downloadUrl,
+            updated_at: updatedAt,
             comment: 'Buen trabajo',
           },
+          { id: 2, student_email: 'pending@test.com', status: 'PENDING' },
         ],
       })
 
@@ -71,7 +74,30 @@ describe('ExerciseDetail page', () => {
 
     expect(await screen.findByText('Taller 1')).toBeInTheDocument()
     expect(screen.getByText(/Entregas de estudiantes/i)).toBeInTheDocument()
-    expect(screen.getByText('Student Test')).toBeInTheDocument()
+    const rows = screen.getAllByRole('row')
+    const submission = within(rows[1])
+    expect(submission.getByText('Student Test')).toBeVisible()
+    expect(submission.getByText('Entregado')).toBeVisible()
+    const download = submission.getByRole('link', { name: 'Descargar' })
+    expect(download).toBeVisible()
+    expect(download).toHaveAttribute('href', downloadUrl)
+    expect(within(rows[2]).getByText('Pendiente')).toBeVisible()
+    expect(within(rows[2]).queryByText('Ver detalle')).not.toBeInTheDocument()
+
+    const comment = submission.getByText(/Buen trabajo/)
+    const date = submission.getByText(new Date(updatedAt).toLocaleString('es-CO'), { exact: false })
+    expect(comment).not.toBeVisible()
+    expect(date).not.toBeVisible()
+
+    const user = userEvent.setup()
+    const toggle = submission.getByText('Ver detalle')
+    await user.click(toggle)
+    expect(comment).toBeVisible()
+    expect(date).toBeVisible()
+
+    await user.click(toggle)
+    expect(comment).not.toBeVisible()
+    expect(date).not.toBeVisible()
   })
 
   it('renders student section and submits solution', async () => {

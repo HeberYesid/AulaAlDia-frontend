@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/axios'
 import { useAuth } from '../state/AuthContext'
 import { normalizeApiErrorWithDetails } from '../api/errors'
@@ -7,6 +7,13 @@ const PLAN_OPTIONS = [
   { value: 'SCHOOL', label: 'School' },
   { value: 'ENTERPRISE', label: 'Enterprise' },
 ]
+
+const SUPPORT_SESSION_URL = '/api/v1/auth/support-access/session/'
+const SUPPORT_ACTIONS = {
+  activate: { label: 'Activar acceso', confirm: 'Confirmar activación' },
+  renew: { label: 'Renovar acceso', confirm: 'Confirmar renovación' },
+  revoke: { label: 'Revocar acceso', confirm: 'Confirmar revocación' },
+}
 
 function normalizeCommercialApiError(error) {
   return normalizeApiErrorWithDetails(error, {
@@ -19,8 +26,12 @@ export default function TenantCommercialAdmin() {
   const { user, tenants, activeTenantId } = useAuth()
   const [tenantId, setTenantId] = useState(activeTenantId || '')
   const [supportStatus, setSupportStatus] = useState(null)
+  const [supportAction, setSupportAction] = useState(null)
+  const [supportError, setSupportError] = useState('')
   const [supportReason, setSupportReason] = useState('')
   const [supportDuration, setSupportDuration] = useState(30)
+  const supportActionTrigger = useRef(null)
+  const supportHeading = useRef(null)
   const [commercial, setCommercial] = useState(null)
   const [audits, setAudits] = useState([])
   const [plan, setPlan] = useState('SCHOOL')
@@ -32,7 +43,7 @@ export default function TenantCommercialAdmin() {
   const [resetDefaults, setResetDefaults] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-  const [loadingSupport, setLoadingSupport] = useState(false)
+  const [loadingSupport, setLoadingSupport] = useState(true)
   const [loadingCommercial, setLoadingCommercial] = useState(false)
   const [savingCommercial, setSavingCommercial] = useState(false)
   const [loadingAudits, setLoadingAudits] = useState(false)
@@ -57,6 +68,9 @@ export default function TenantCommercialAdmin() {
   }, [tenants])
 
   const isGlobalAdmin = Boolean(user?.role === 'ADMIN' && user?.is_global_admin)
+  const supportActive = supportStatus?.is_support_access_active
+  const supportExpiresAt = supportActive ? supportStatus.support_access_expires_at : null
+  const focusSupportReason = useCallback((element) => { element?.focus() }, [])
 
   function resetMessages() {
     setError('')
@@ -72,57 +86,72 @@ export default function TenantCommercialAdmin() {
     setMaxMembers(payload.max_members ?? '')
   }
 
-  async function loadSupportStatus() {
+  const loadSupportStatus = useCallback(async (signal) => {
     setLoadingSupport(true)
+    setSupportError('')
+    try {
+      const { data } = await api.get(SUPPORT_SESSION_URL, { signal })
+      if (!signal?.aborted) setSupportStatus(data)
+    } catch (err) {
+      if (!signal?.aborted) {
+        setSupportStatus(null)
+        setSupportError(normalizeCommercialApiError(err))
+      }
+    } finally {
+      if (!signal?.aborted) setLoadingSupport(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isGlobalAdmin) return
+    const controller = new AbortController()
+    void loadSupportStatus(controller.signal)
+    return () => controller.abort()
+  }, [isGlobalAdmin, user?.id, loadSupportStatus])
+
+  function toggleSupportAction(action, event) {
+    if (supportAction === action) {
+      cancelSupportAction()
+      return
+    }
+    supportActionTrigger.current = event.currentTarget
+    setSupportReason('')
+    setSupportDuration(30)
+    setSupportError('')
+    resetMessages()
+    setSupportAction(action)
+  }
+
+  function cancelSupportAction() {
+    setSupportAction(null)
+    setSupportError('')
+    supportActionTrigger.current?.focus()
+  }
+
+  async function submitSupportAction(event) {
+    event.preventDefault()
+    if (loadingSupport) return
+    const trimmedReason = supportReason.trim()
+    if (trimmedReason.length < 10) {
+      setSupportError('Escribe un motivo de al menos 10 caracteres.')
+      event.currentTarget.elements.reason.focus()
+      return
+    }
+
+    const revoke = supportAction === 'revoke'
+    const payload = { action: revoke ? 'REVOKE' : 'ACTIVATE', reason: trimmedReason }
+    if (!revoke) payload.duration_minutes = Number(supportDuration)
+    setLoadingSupport(true)
+    setSupportError('')
     resetMessages()
     try {
-      const { data } = await api.get('/api/v1/auth/support-access/session/')
+      const { data } = await api.post(SUPPORT_SESSION_URL, payload)
       setSupportStatus(data)
+      setSupportAction(null)
+      setSuccess(data.message || (revoke ? 'Sesión de soporte revocada.' : 'Sesión de soporte activada.'))
+      supportHeading.current?.focus()
     } catch (err) {
-      setError(normalizeCommercialApiError(err))
-    } finally {
-      setLoadingSupport(false)
-    }
-  }
-
-  async function activateSupportSession() {
-    setLoadingSupport(true)
-    resetMessages()
-    try {
-      const { data } = await api.post('/api/v1/auth/support-access/session/', {
-        action: 'ACTIVATE',
-        reason: supportReason,
-        duration_minutes: Number(supportDuration),
-      })
-      setSupportStatus({
-        ...supportStatus,
-        is_support_access_active: data.is_support_access_active,
-        support_access_expires_at: data.support_access_expires_at,
-      })
-      setSuccess(data.message || 'Sesión de soporte activada.')
-    } catch (err) {
-      setError(normalizeCommercialApiError(err))
-    } finally {
-      setLoadingSupport(false)
-    }
-  }
-
-  async function revokeSupportSession() {
-    setLoadingSupport(true)
-    resetMessages()
-    try {
-      const { data } = await api.post('/api/v1/auth/support-access/session/', {
-        action: 'REVOKE',
-        reason: supportReason,
-      })
-      setSupportStatus({
-        ...supportStatus,
-        is_support_access_active: data.is_support_access_active,
-        support_access_expires_at: data.support_access_expires_at,
-      })
-      setSuccess(data.message || 'Sesión de soporte revocada.')
-    } catch (err) {
-      setError(normalizeCommercialApiError(err))
+      setSupportError(normalizeCommercialApiError(err))
     } finally {
       setLoadingSupport(false)
     }
@@ -284,66 +313,102 @@ export default function TenantCommercialAdmin() {
   return (
     <div className="commercial-admin">
       <div className="card">
-        <h2>Operación Comercial por Institución</h2>
+        <h1>Operación comercial por institución</h1>
         <p className="notice">
-          Gestiona plan y cuotas por institución. El endpoint requiere sesión de soporte global activa.
+          Para gestionar planes y cuotas, necesitas una sesión de soporte activa.
         </p>
       </div>
 
-      {success ? <div className="alert success">{success}</div> : null}
+      {success ? <div className="alert success" role="status">{success}</div> : null}
       {error ? <div className="alert error">{error}</div> : null}
 
       <div className="grid cols-2 grid-stack-mobile">
-        <div className="card">
-          <h3>Sesión de Soporte (Break-Glass)</h3>
-          <div style={{ marginBottom: 'var(--space-md)' }}>
-            <button className="btn secondary" type="button" onClick={loadSupportStatus} disabled={loadingSupport}>
-              {loadingSupport ? 'Consultando...' : 'Consultar estado'}
-            </button>
-          </div>
-
-          <p>
+        <section className="card" aria-labelledby="support-heading">
+          <h3 id="support-heading" ref={supportHeading} tabIndex={-1}>Acceso de soporte</h3>
+          <p role="status">
             Estado actual:{' '}
             <strong>
-              {supportStatus?.is_support_access_active ? 'Activo' : 'Inactivo'}
+              {supportStatus ? (supportActive ? 'Activo' : 'Inactivo') : loadingSupport ? 'Consultando…' : 'Sin confirmar'}
             </strong>
           </p>
-          <p className="notice">
-            Expira en: {supportStatus?.support_access_expires_at || 'N/A'}
-          </p>
+          {supportExpiresAt && (
+            <p className="notice">
+              Expira: <time dateTime={supportExpiresAt}>{new Date(supportExpiresAt).toLocaleString('es-CO')}</time>
+            </p>
+          )}
 
-          <div className="form-group">
-            <label htmlFor="support-reason">Motivo (auditoría)</label>
-            <textarea
-              id="support-reason"
-              value={supportReason}
-              onChange={(event) => setSupportReason(event.target.value)}
-              rows={3}
-              placeholder="Ej: mantenimiento comercial autorizado"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="support-duration">Duración en minutos</label>
-            <input
-              id="support-duration"
-              type="number"
-              min={1}
-              max={240}
-              value={supportDuration}
-              onChange={(event) => setSupportDuration(event.target.value)}
-            />
-          </div>
-
-          <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-            <button className="btn" type="button" onClick={activateSupportSession} disabled={loadingSupport}>
-              Activar
-            </button>
-            <button className="btn danger" type="button" onClick={revokeSupportSession} disabled={loadingSupport}>
-              Revocar
+          <div className="dashboard-actions">
+            {supportStatus && (supportActive ? ['revoke', 'renew'] : ['activate']).map((action) => (
+              <button
+                key={action}
+                className={action === 'revoke' ? 'btn danger' : action === 'renew' ? 'btn secondary' : 'btn'}
+                type="button"
+                aria-expanded={supportAction === action}
+                aria-controls="support-action-panel"
+                onClick={(event) => toggleSupportAction(action, event)}
+                disabled={loadingSupport}
+              >
+                {SUPPORT_ACTIONS[action].label}
+              </button>
+            ))}
+            <button className="btn secondary" type="button" onClick={() => loadSupportStatus()} disabled={loadingSupport || Boolean(supportAction)}>
+              Consultar estado
             </button>
           </div>
-        </div>
+
+          <div id="support-action-panel">
+            {supportAction && (
+              <form
+                key={supportAction}
+                aria-label={SUPPORT_ACTIONS[supportAction].label}
+                method="post"
+                onSubmit={submitSupportAction}
+                style={{ marginBlockStart: 'var(--space-md)', gap: 'var(--space-sm)' }}
+              >
+                <div className="form-group">
+                  <label htmlFor="support-reason">Motivo (auditoría)</label>
+                  <textarea
+                    id="support-reason"
+                    name="reason"
+                    ref={focusSupportReason}
+                    value={supportReason}
+                    onChange={(event) => setSupportReason(event.target.value)}
+                    rows={3}
+                    required
+                    minLength={10}
+                    maxLength={500}
+                    readOnly={loadingSupport}
+                  />
+                </div>
+                {supportAction !== 'revoke' && (
+                  <div className="form-group">
+                    <label htmlFor="support-duration">Duración en minutos</label>
+                    <input
+                      id="support-duration"
+                      name="duration_minutes"
+                      type="number"
+                      min={1}
+                      max={240}
+                      value={supportDuration}
+                      onChange={(event) => setSupportDuration(event.target.value)}
+                      required
+                      readOnly={loadingSupport}
+                    />
+                  </div>
+                )}
+                <div className="dashboard-actions">
+                  <button className={supportAction === 'revoke' ? 'btn danger' : 'btn'} type="submit" disabled={loadingSupport}>
+                    {loadingSupport ? 'Procesando…' : SUPPORT_ACTIONS[supportAction].confirm}
+                  </button>
+                  <button className="btn secondary" type="button" onClick={cancelSupportAction} disabled={loadingSupport}>
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+          {supportError && <p className="alert error" role="alert">{supportError}</p>}
+        </section>
 
         <div className="card">
           <h3>Seleccionar institución</h3>
@@ -386,8 +451,8 @@ export default function TenantCommercialAdmin() {
         </div>
       </div>
 
-      <div className="card">
-        <h3>Editar Plan y Cuotas</h3>
+      <details className="card card--static">
+        <summary className="disclosure-label">Editar plan y cuotas</summary>
         <form onSubmit={saveCommercialConfig}>
           <div className="grid cols-2 grid-stack-mobile">
             <div className="form-group">
@@ -475,11 +540,11 @@ export default function TenantCommercialAdmin() {
             {savingCommercial ? 'Guardando...' : 'Guardar configuración comercial'}
           </button>
         </form>
-      </div>
+      </details>
 
-      <div className="card">
+      <details className="card card--static">
+        <summary className="disclosure-label">Auditoría comercial</summary>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
-          <h3 style={{ margin: 0 }}>Auditoría Comercial Reciente</h3>
           <div style={{ display: 'flex', gap: 'var(--space-sm)', flexWrap: 'wrap' }}>
             <button
               className="btn secondary"
@@ -650,7 +715,7 @@ export default function TenantCommercialAdmin() {
             </table>
           </div>
         )}
-      </div>
+      </details>
     </div>
   )
 }

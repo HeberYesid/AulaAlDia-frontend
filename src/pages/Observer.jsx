@@ -23,7 +23,6 @@ export default function Observer() {
     subjectFilter,
     setSubjectFilter,
     filteredObservations,
-    stats,
     submitObservation,
     deleteObservation
   } = useObservations(user)
@@ -152,17 +151,7 @@ export default function Observer() {
       {/* Header */}
       <div className="card observer__card-gap">
         <div className="observer__header-row">
-          <div>
-            <h1 className="observer__title"><span aria-hidden="true">📋 </span>Observador</h1>
-            <p className="observer__subtitle">
-              {isTeacherOrAdmin
-                ? 'Registra y consulta observaciones sobre el comportamiento de los estudiantes.'
-                : user?.role === 'TUTOR'
-                  ? 'Consulta las observaciones de tus estudiantes.'
-                  : 'Consulta las observaciones registradas por tus profesores.'
-              }
-            </p>
-          </div>
+          <h1 className="observer__title">{user?.role === 'STUDENT' ? 'Mis observaciones' : 'Observador'}</h1>
           {isTeacherOrAdmin && (
             <button
               className="btn primary"
@@ -318,20 +307,6 @@ export default function Observer() {
 
       {error && <Alert type="error" message={error} />}
 
-      {/* Stats */}
-      <div className="stats-grid observer__card-gap">
-        <div className="stat-card">
-          <div className="stat-value">{stats.total}</div>
-          <div className="stat-label">Total</div>
-        </div>
-        {CATEGORIES.map(c => (
-          <div className="stat-card" key={c.value}>
-            <div className={`stat-value ${getCategoryToneClass(c.value)}`}>{stats.byCategory[c.value]}</div>
-            <div className="stat-label">{c.label}</div>
-          </div>
-        ))}
-      </div>
-
       {/* Filters */}
       <div className="card observer__card-gap">
         <div className="observer__filter-grid">
@@ -340,7 +315,7 @@ export default function Observer() {
             <input
               id="obs-search"
               type="text"
-              placeholder="Nombre, email o título..."
+              placeholder={user?.role === 'STUDENT' ? 'Título' : 'Estudiante o título'}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
             />
@@ -397,8 +372,6 @@ export default function Observer() {
                   <th scope="col">Categoría</th>
                   <th scope="col">Materia</th>
                   <th scope="col">Título</th>
-                  <th scope="col">Profesor</th>
-                  <th scope="col" className="observer__actions-head">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -408,31 +381,13 @@ export default function Observer() {
                   const canDelete = isTeacherOrAdmin && (user?.role === 'ADMIN' || o.teacher === user?.id)
 
                   return (
-                    <tr
-                      key={o.id}
-                      className="observer__row"
-                      onClick={() => handleToggleExpand(o.id)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleToggleExpand(o.id) }}
-                      tabIndex={0}
-                      aria-expanded={isExpanded}
-                      aria-label={`Observación: ${o.title}`}
-                    >
+                    <tr key={o.id}>
                       <td data-label="Fecha" className="observer__date-cell">
                         {new Date(o.occurred_on || o.created_at).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        <br />
-                        <span className="observer__cell-caption">
-                          {o.occurred_on
-                            ? 'Hechos reportados'
-                            : new Date(o.created_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
                       </td>
                       {(isTeacherOrAdmin || user?.role === 'TUTOR') && (
                         <td data-label="Estudiante" className="observer__student-cell">
                           <strong>{o.student_name || '—'}</strong>
-                          <br />
-                          <span className="observer__student-cell-email">
-                            {o.student_email_display}
-                          </span>
                         </td>
                       )}
                       <td data-label="Categoría">
@@ -444,38 +399,22 @@ export default function Observer() {
                         {o.subject_name || 'General'}
                       </td>
                       <td data-label="Título" className="observer__title-cell">
-                        {o.title}
+                        <button
+                          type="button"
+                          className="btn sm secondary"
+                          onClick={() => handleToggleExpand(o.id)}
+                          aria-expanded={isExpanded}
+                        >
+                          {o.title}
+                        </button>
                         {isExpanded && (
-                          <div
-                            className="observer__description-panel"
-                            onClick={e => e.stopPropagation()}
-                          >
-                            {o.description}
+                          <div className="record-details">
+                            <p>{o.description}</p>
+                            {o.teacher_name && <p><strong>Docente:</strong> {o.teacher_name}</p>}
+                            {isTeacherOrAdmin && o.student_email_display && <p>{o.student_email_display}</p>}
+                            {canDelete && <button type="button" className="btn sm danger" onClick={() => handleDelete(o.id)}>Eliminar observación</button>}
                           </div>
                         )}
-                      </td>
-                      <td data-label="Profesor" className="observer__teacher-cell">
-                        {o.teacher_name}
-                      </td>
-                      <td data-label="Acciones" className="observer__actions-cell">
-                        <div className="observer__actions-wrap">
-                          <button
-                            className="btn sm observer__action-btn"
-                            onClick={(e) => { e.stopPropagation(); handleToggleExpand(o.id) }}
-                            title={isExpanded ? 'Ocultar detalle' : 'Ver detalle'}
-                          >
-                            {isExpanded ? 'Ocultar' : 'Ver'}
-                          </button>
-                          {canDelete && (
-                            <button
-                              className="btn sm danger observer__action-btn"
-                              onClick={(e) => { e.stopPropagation(); handleDelete(o.id) }}
-                              title="Eliminar observación"
-                            >
-                              Eliminar
-                            </button>
-                          )}
-                        </div>
                       </td>
                     </tr>
                   )

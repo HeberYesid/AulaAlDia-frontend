@@ -105,7 +105,7 @@ test('la misma materia es invisible para otra institución y abre para su dueña
     await login(ownerPage, b, '/admin/dashboard');
     const [assignments] = await Promise.all([
       waitForApi(ownerPage, assignmentsPath),
-      ownerPage.getByRole('link', { name: 'Ir a materias', exact: true }).click(),
+      ownerPage.getByRole('link', { name: 'Gestionar materias', exact: true }).click(),
     ]);
     await expectOwnAssignment(ownerPage, assignments, b, a);
     const [allowed] = await Promise.all([

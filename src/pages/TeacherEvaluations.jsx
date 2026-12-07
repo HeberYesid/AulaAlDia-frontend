@@ -155,22 +155,6 @@ export default function TeacherEvaluations() {
     [selectedOption],
   )
 
-  const studentSummary = useMemo(() => {
-    if (!myEvaluations.length) {
-      return {
-        total: 0,
-        avgOverall: 0,
-      }
-    }
-
-    const total = myEvaluations.length
-    const overall = myEvaluations.reduce((acc, item) => acc + Number(item.overall_score || 0), 0)
-    return {
-      total,
-      avgOverall: Number((overall / total).toFixed(2)),
-    }
-  }, [myEvaluations])
-
   async function loadQuestionAdminData() {
     if (!isAdmin) return
     const { data } = await api.get('/api/v1/courses/teacher-evaluation-questions/')
@@ -400,11 +384,7 @@ export default function TeacherEvaluations() {
     <div className="fade-in teacher-eval">
       <div className="card">
         <h1 className="teacher-eval__title">Evaluación Docente</h1>
-        <p className="teacher-eval__subtitle">
-          {isStudent
-            ? 'Evaluá a tus docentes con las preguntas configuradas por tu institución. Tus respuestas son anónimas y se muestran solo de forma agregada.'
-            : 'Consultá resultados agregados y anónimos de evaluación docente por materia.'}
-        </p>
+        {isStudent && <p className="teacher-eval__subtitle">Tus respuestas son anónimas.</p>}
       </div>
 
       {error ? (
@@ -419,11 +399,8 @@ export default function TeacherEvaluations() {
       ) : null}
 
       {isAdmin ? (
-        <div className="card teacher-eval__admin-config">
-          <h2 style={{ marginTop: 0 }}>Configuración de preguntas</h2>
-          <p className="teacher-eval__subtitle" style={{ marginTop: 0 }}>
-            Podés activar/desactivar preguntas preconfiguradas y crear preguntas personalizadas.
-          </p>
+        <details className="card card--static teacher-eval__admin-config">
+          <summary className="disclosure-label">Configurar preguntas</summary>
 
           <form className="teacher-eval__question-form" onSubmit={handleCreateQuestion}>
             <div className="form-group">
@@ -531,30 +508,11 @@ export default function TeacherEvaluations() {
               </tbody>
             </table>
           </div>
-        </div>
+        </details>
       ) : null}
 
       {isStudent ? (
         <>
-          <div className="stats-grid teacher-eval__stats-grid">
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: 'var(--primary)' }}>
-                {options.length}
-              </div>
-              <div className="stat-label">Pendientes</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value">{studentSummary.total}</div>
-              <div className="stat-label">Enviadas</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: scoreColor(studentSummary.avgOverall) }}>
-                {studentSummary.avgOverall.toFixed(2)}
-              </div>
-              <div className="stat-label">Promedio General</div>
-            </div>
-          </div>
-
           <div className="card">
             <h2 style={{ marginTop: 0 }}>Nueva evaluación</h2>
             {options.length === 0 ? (
@@ -581,14 +539,6 @@ export default function TeacherEvaluations() {
                   </select>
                 </div>
 
-                {selectedOption ? (
-                  <div className="teacher-eval__selected-context" aria-live="polite">
-                    <strong>Docente:</strong> {selectedOption.teacher_name}
-                    <br />
-                    <strong>Materia:</strong> {selectedOption.subject_name} ({selectedOption.subject_code})
-                  </div>
-                ) : null}
-
                 <div className="teacher-eval__ratings-grid">
                   {selectedQuestions.map((question) => (
                     <QuestionInput
@@ -609,8 +559,8 @@ export default function TeacherEvaluations() {
             )}
           </div>
 
-          <div className="card">
-            <h2 style={{ marginTop: 0 }}>Mis evaluaciones enviadas</h2>
+          <details className="card card--static">
+            <summary className="disclosure-label">Evaluaciones enviadas ({myEvaluations.length})</summary>
             {myEvaluations.length === 0 ? (
               <p className="notice" style={{ marginBottom: 0 }}>
                 Aún no has enviado evaluaciones.
@@ -673,25 +623,15 @@ export default function TeacherEvaluations() {
                 })}
               </div>
             )}
-          </div>
+          </details>
         </>
       ) : (
         <>
-          <div className="stats-grid teacher-eval__stats-grid">
-            <div className="stat-card">
-              <div className="stat-value">{reportData?.summary?.total_responses || 0}</div>
-              <div className="stat-label">Respuestas</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value" style={{ color: scoreColor(reportData?.summary?.avg_overall || 0) }}>
-                {Number(reportData?.summary?.avg_overall || 0).toFixed(2)}
-              </div>
-              <div className="stat-label">Promedio General</div>
-            </div>
-          </div>
-
           <div className="card">
             <h2 style={{ marginTop: 0 }}>Resultados agregados por materia</h2>
+            {reportData?.summary?.total_responses > 0 && (
+              <p>{reportData.summary.total_responses} respuestas · Promedio general: {Number(reportData.summary.avg_overall).toFixed(2)}</p>
+            )}
             {!Array.isArray(reportData?.results) || reportData.results.length === 0 ? (
               <p className="notice" style={{ marginBottom: 0 }}>
                 Aún no hay evaluaciones registradas para mostrar resultados.
@@ -718,49 +658,55 @@ export default function TeacherEvaluations() {
                       </strong>
                     </div>
 
-                    {Array.isArray(item.question_metrics) && item.question_metrics.length > 0 ? (
-                      <div className="teacher-eval__metric-grid">
-                        {item.question_metrics.map((metric) => (
-                          <div key={`${item.teacher.id}-${item.subject.code}-${metric.question_id}`}>
-                            <span>{metric.prompt}</span>
-                            <strong>
-                              {metric.avg_score === null || metric.avg_score === undefined
-                                ? `${metric.responses_count} respuestas`
-                                : Number(metric.avg_score).toFixed(2)}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    <section className="teacher-eval__comments">
-                      <h4>Comentarios anónimos recientes</h4>
-                      {item.comments.length === 0 ? (
-                        <p className="notice" style={{ marginBottom: 0 }}>
-                          Sin comentarios para esta materia.
-                        </p>
-                      ) : (
-                        <ul>
-                          {item.comments.map((commentItem, index) => (
-                            <li key={`${item.subject.code}-${index}`}>
-                              <p>
-                                {commentItem.question_prompt ? (
-                                  <strong>{commentItem.question_prompt}: </strong>
-                                ) : null}
-                                {commentItem.comment}
-                              </p>
-                              <small>
-                                {new Date(commentItem.created_at).toLocaleDateString('es-CO', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })}
-                              </small>
-                            </li>
+                    <details className="record-details">
+                      <summary
+                        className="disclosure-label"
+                        aria-label={`Preguntas y comentarios: ${item.subject.name} · ${item.teacher.name}`}
+                      >
+                        Preguntas y comentarios
+                      </summary>
+                      {Array.isArray(item.question_metrics) && item.question_metrics.length > 0 && (
+                        <div className="teacher-eval__metric-grid">
+                          {item.question_metrics.map((metric) => (
+                            <div key={`${item.teacher.id}-${item.subject.code}-${metric.question_id}`}>
+                              <span>{metric.prompt}</span>
+                              <strong>
+                                {metric.avg_score === null || metric.avg_score === undefined
+                                  ? `${metric.responses_count} respuestas`
+                                  : Number(metric.avg_score).toFixed(2)}
+                              </strong>
+                            </div>
                           ))}
-                        </ul>
+                        </div>
                       )}
-                    </section>
+
+                      <section className="teacher-eval__comments">
+                        <h4>Comentarios anónimos recientes</h4>
+                        {item.comments?.length ? (
+                          <ul>
+                            {item.comments.map((commentItem, index) => (
+                              <li key={`${item.subject.code}-${index}`}>
+                                <p>
+                                  {commentItem.question_prompt ? (
+                                    <strong>{commentItem.question_prompt}: </strong>
+                                  ) : null}
+                                  {commentItem.comment}
+                                </p>
+                                <small>
+                                  {new Date(commentItem.created_at).toLocaleDateString('es-CO', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}
+                                </small>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="notice">Sin comentarios para esta materia.</p>
+                        )}
+                      </section>
+                    </details>
                   </article>
                 ))}
               </div>

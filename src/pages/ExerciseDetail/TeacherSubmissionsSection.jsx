@@ -13,44 +13,51 @@ export default function TeacherSubmissionsSection({ results }) {
   return (
     <div className="card card--static" style={{ margin: 0 }}>
       <h3>Entregas de estudiantes ({results.length})</h3>
-      <div className="data-table" style={{ marginTop: 'var(--space-md)' }}>
+      <div className="table-container exercise-submissions">
         <table className="table mobile-card-view">
           <thead>
             <tr>
-              <th>Estudiante</th>
-              <th>Estado</th>
-              <th>Entrega</th>
-              <th>Comentario</th>
-              <th>Actualizado</th>
+              <th scope="col">Estudiante</th>
+              <th scope="col">Estado</th>
             </tr>
           </thead>
           <tbody>
-            {results.map((result) => (
-              <tr key={result.id}>
-                <td data-label="Estudiante">{result.student_name || result.student_email}</td>
-                <td data-label="Estado">
-                  <StatusBadge status={result.status} grade={result.score} />
-                </td>
-                <td data-label="Entrega">
-                  {result.submission_download_url ? (
-                    <a
-                      href={result.submission_download_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: 'var(--primary)', textDecoration: 'underline' }}
-                    >
-                      Descargar
-                    </a>
-                  ) : (
-                    <span style={{ color: 'var(--text-muted)' }}>—</span>
-                  )}
-                </td>
-                <td data-label="Comentario">{result.comment || '—'}</td>
-                <td data-label="Actualizado">
-                  {result.updated_at ? new Date(result.updated_at).toLocaleString('es-CO') : '—'}
-                </td>
-              </tr>
-            ))}
+            {results.map((result) => {
+              const studentName = result.student_name || result.student_email || 'Estudiante sin nombre'
+              const comment = result.comment?.trim()
+
+              return (
+                <tr key={result.id}>
+                  <td>
+                    <strong>{studentName}</strong>
+                    {result.submission_download_url && (
+                      <div>
+                        <a href={result.submission_download_url} target="_blank" rel="noopener noreferrer" className="u-link">
+                          Descargar
+                        </a>
+                      </div>
+                    )}
+                    {(comment || result.updated_at) && (
+                      <details>
+                        <summary className="disclosure-label" aria-label={`Ver detalle de ${studentName}`}>
+                          Ver detalle
+                        </summary>
+                        <div className="record-details">
+                          {comment && <p><strong>Comentario:</strong> {comment}</p>}
+                          {result.updated_at && (
+                            <p>
+                              <strong>Última actualización:</strong>{' '}
+                              <time dateTime={result.updated_at}>{new Date(result.updated_at).toLocaleString('es-CO')}</time>
+                            </p>
+                          )}
+                        </div>
+                      </details>
+                    )}
+                  </td>
+                  <td><StatusBadge status={result.status} grade={result.score} /></td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>

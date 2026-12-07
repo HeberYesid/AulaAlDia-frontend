@@ -1,23 +1,25 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { api } from '../api/axios'
 import { showPasswordChangeToast } from '../utils/toast'
 import { useAuth } from '../state/AuthContext'
-import { resetTour } from '../components/AppTour'
+import { useTour } from '../state/TourContext'
 import ThemeToggle from '../components/ThemeToggle'
 import { useTheme } from '../state/ThemeContext'
 import { getApiErrorMessage } from '../utils/apiErrorMessage'
 import './UserProfile.css'
 
 export default function UserProfile() {
-  const { updateUser, logout } = useAuth()
+  const { updateUser, logout, lastLoginAt, lastLoginIp } = useAuth()
+  const { isActive, status, startOrResumeTour, restartTour } = useTour()
   const { isDark } = useTheme()
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
-  const [changingPassword, setChangingPassword] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const passwordSummaryRef = useRef(null)
+  const timeoutSummaryRef = useRef(null)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -32,7 +34,6 @@ export default function UserProfile() {
   const [confirmPassword, setConfirmPassword] = useState('')
 
   // Session timeout states
-  const [editingTimeout, setEditingTimeout] = useState(false)
   const [sessionTimeout, setSessionTimeout] = useState(30)
   const [tutorInvitationStatus, setTutorInvitationStatus] = useState(null)
   const [tutorInviteEmail, setTutorInviteEmail] = useState('')
@@ -88,12 +89,12 @@ export default function UserProfile() {
         const id = location.hash.replace('#', '')
         const element = document.getElementById(id)
         if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          
           if (id === 'tutor-invite-section') {
+            element.open = true
             setHighlightTutorSection(true)
             setTimeout(() => setHighlightTutorSection(false), 3000)
           }
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' })
         }
       }, 100)
     }
@@ -122,6 +123,20 @@ export default function UserProfile() {
     }
   }
 
+  function clearPasswordForm() {
+    setCurrentPassword('')
+    setNewPassword('')
+    setConfirmPassword('')
+  }
+
+  function closeSetting(summary) {
+    if (!summary) return
+    const details = summary.parentElement
+    const hadFocus = details.contains(document.activeElement)
+    details.open = false
+    if (hadFocus) summary.focus()
+  }
+
   async function handleChangePassword(e) {
     e.preventDefault()
     setError('')
@@ -147,10 +162,8 @@ export default function UserProfile() {
       showPasswordChangeToast()
       
       // Limpiar formulario
-      setChangingPassword(false)
-      setCurrentPassword('')
-      setNewPassword('')
-      setConfirmPassword('')
+      clearPasswordForm()
+      closeSetting(passwordSummaryRef.current)
       
       // Mensaje de éxito temporal
       setSuccess('Contraseña cambiada correctamente')
@@ -181,7 +194,7 @@ export default function UserProfile() {
       setUser(response.data)
       updateUser(response.data) // Actualizar en AuthContext
       setSuccess('Tiempo de sesión actualizado correctamente')
-      setEditingTimeout(false)
+      closeSetting(timeoutSummaryRef.current)
       setTimeout(() => setSuccess(''), 3000)
     } catch (err) {
       console.error('Error updating timeout:', err)
@@ -287,12 +300,12 @@ export default function UserProfile() {
 
       {/* Success/Error Messages */}
       {success && (
-        <div className="alert success user-profile__alert">
+        <div className="alert success user-profile__alert" role="status">
           {success}
         </div>
       )}
       {error && (
-        <div className="alert error user-profile__alert">
+        <div className="alert error user-profile__alert" role="alert">
           {error}
         </div>
       )}
@@ -374,61 +387,87 @@ export default function UserProfile() {
           </form>
         ) : (
           // View Mode
-          <div className="user-profile__stack">
-            <div className="profile-info-grid user-profile__info-grid">
-              <div className="user-profile__info-card">
-                <p className="user-profile__info-label">
-                  Nombre Completo
-                </p>
-                <p className="user-profile__info-value">
-                  {user.first_name} {user.last_name}
-                </p>
-              </div>
-
-              <div className="user-profile__info-card">
-                <p className="user-profile__info-label">
-                  Email
-                </p>
-                <p className="user-profile__info-value">
-                  {user.email}
-                </p>
-              </div>
-
-              <div className="user-profile__info-card">
-                <p className="user-profile__info-label">
-                  Rol
-                </p>
-                <p className="user-profile__info-value">
-                  {user.role === 'TEACHER' ? 'Profesor' : user.role === 'ADMIN' ? 'Administrador' : user.role === 'TUTOR' ? 'Acudiente' : 'Estudiante'}
-                </p>
-              </div>
+          <dl className="user-profile__info-grid">
+            <div>
+              <dt className="user-profile__info-label">Nombre completo</dt>
+              <dd className="user-profile__info-value">{user.first_name} {user.last_name}</dd>
             </div>
-          </div>
+            <div>
+              <dt className="user-profile__info-label">Correo</dt>
+              <dd className="user-profile__info-value">{user.email}</dd>
+            </div>
+            <div>
+              <dt className="user-profile__info-label">Rol</dt>
+              <dd className="user-profile__info-value">
+                {user.role === 'TEACHER' ? 'Profesor' : user.role === 'ADMIN' ? 'Administrador' : user.role === 'TUTOR' ? 'Acudiente' : 'Estudiante'}
+              </dd>
+            </div>
+          </dl>
         )}
       </div>
 
-      {/* Change Password Card */}
-      <div className="card">
-        <div className="card-header user-profile__card-header">
-          <h2 className="user-profile__section-title">Cambiar Contraseña</h2>
-          {!changingPassword && (
-            <button 
-              onClick={() => setChangingPassword(true)} 
-              className="btn secondary user-profile__compact-btn"
-            >
-              Cambiar
-            </button>
+      {user.role === 'STUDENT' && (
+        <details
+          className={`card card--static user-profile__tutor-card ${highlightTutorSection ? 'user-profile__tutor-card--highlight' : ''}`}
+          id="tutor-invite-section"
+        >
+          <summary className="disclosure-label">
+            {tutorInvitationStatus?.has_tutor ? 'Acudiente vinculado' : 'Invitar acudiente'}
+            {tutorInvitationStatus?.pending_invitation && !tutorInvitationStatus.has_tutor && (
+              <span className="user-profile__summary-note">Invitación pendiente</span>
+            )}
+          </summary>
+          {tutorInvitationStatus?.has_tutor ? (
+            <div className="record-details">
+              {tutorInvitationStatus.tutor?.name && <p>{tutorInvitationStatus.tutor.name}</p>}
+              {tutorInvitationStatus.tutor?.email && <p>{tutorInvitationStatus.tutor.email}</p>}
+            </div>
+          ) : (
+            <form onSubmit={handleInviteTutor}>
+              <div className="form-group">
+                <label htmlFor="tutor-invite-email"><strong>Correo del acudiente</strong></label>
+                <input
+                  id="tutor-invite-email"
+                  type="email"
+                  value={tutorInviteEmail}
+                  onChange={(event) => setTutorInviteEmail(event.target.value)}
+                  placeholder="acudiente@correo.com"
+                  required
+                />
+              </div>
+              <button type="submit" className="btn" disabled={isSubmittingTutorInvite}>
+                {isSubmittingTutorInvite
+                  ? 'Enviando invitación...'
+                  : tutorInvitationStatus?.pending_invitation
+                    ? 'Reenviar invitación'
+                    : 'Enviar invitación'}
+              </button>
+            </form>
           )}
-        </div>
+        </details>
+      )}
 
-        {changingPassword ? (
+      <section className="card card--static user-profile__settings" aria-labelledby="profile-settings">
+        <h2 id="profile-settings" className="user-profile__section-title">Ajustes de la cuenta</h2>
+
+        <details>
+          <summary
+            ref={passwordSummaryRef}
+            className="disclosure-label"
+            onClick={(event) => {
+              if (event.currentTarget.parentElement.open) clearPasswordForm()
+            }}
+          >
+            Cambiar contraseña
+          </summary>
           <form onSubmit={handleChangePassword}>
             <div className="user-profile__stack">
               <div className="form-group">
-                <label htmlFor="profile-current-password"><strong>Contraseña Actual</strong></label>
+                <label htmlFor="profile-current-password"><strong>Contraseña actual</strong></label>
                 <input
                   id="profile-current-password"
                   type="password"
+                  autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Ingresa tu contraseña actual"
@@ -441,6 +480,7 @@ export default function UserProfile() {
                 <input
                   id="profile-new-password"
                   type="password"
+                  autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Mínimo 8 caracteres"
@@ -453,6 +493,7 @@ export default function UserProfile() {
                 <input
                   id="profile-confirm-password"
                   type="password"
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repite la nueva contraseña"
@@ -467,10 +508,8 @@ export default function UserProfile() {
                 <button 
                   type="button" 
                   onClick={() => {
-                    setChangingPassword(false)
-                    setCurrentPassword('')
-                    setNewPassword('')
-                    setConfirmPassword('')
+                    clearPasswordForm()
+                    closeSetting(passwordSummaryRef.current)
                     setError('')
                   }} 
                   className="btn secondary user-profile__action-btn"
@@ -480,33 +519,18 @@ export default function UserProfile() {
               </div>
             </div>
           </form>
-        ) : (
-          <div className="user-profile__center-panel">
-            <p className="user-profile__panel-icon">
-              
-            </p>
-            <p className="user-profile__panel-text">
-              Tu contraseña está segura. Haz clic en "Cambiar" para modificarla.
-            </p>
-          </div>
-        )}
-      </div>
+        </details>
 
-      {/* Session Timeout Card */}
-      <div className="card">
-        <div className="card-header user-profile__card-header">
-          <h2 className="user-profile__section-title">Tiempo de Sesión</h2>
-          {!editingTimeout && (
-            <button 
-              onClick={() => setEditingTimeout(true)} 
-              className="btn secondary user-profile__compact-btn"
-            >
-              Configurar
-            </button>
-          )}
-        </div>
-
-        {editingTimeout ? (
+        <details>
+          <summary
+            ref={timeoutSummaryRef}
+            className="disclosure-label"
+            onClick={(event) => {
+              if (event.currentTarget.parentElement.open) setSessionTimeout(user.session_timeout || 30)
+            }}
+          >
+            Tiempo de sesión
+          </summary>
           <form onSubmit={handleUpdateTimeout}>
             <div className="user-profile__stack">
               <div className="form-group">
@@ -517,25 +541,23 @@ export default function UserProfile() {
                   min="5"
                   max="120"
                   value={sessionTimeout}
-                  onChange={(e) => setSessionTimeout(parseInt(e.target.value))}
-                  placeholder="30"
+                  onChange={(e) => setSessionTimeout(e.target.value === '' ? '' : Number(e.target.value))}
+                  aria-describedby="profile-session-help"
                   required
                 />
-                <p className="notice user-profile__notice-top">
-                  Tu sesión se cerrará automáticamente después de este tiempo sin actividad (mínimo 5, máximo 120 minutos)
+                <p id="profile-session-help" className="notice user-profile__notice-top">
+                  Tu sesión se cerrará después de este tiempo sin actividad. Elige entre 5 y 120 minutos.
                 </p>
               </div>
 
-              <div className="user-profile__timeout-box">
-                <p className="user-profile__timeout-title">
-                  <strong>Valores recomendados:</strong>
-                </p>
+              <details>
+                <summary className="disclosure-label">Valores recomendados</summary>
                 <ul className="user-profile__timeout-list">
                   <li>5-15 minutos: Alta seguridad (dispositivos compartidos)</li>
                   <li>30 minutos: Balance seguridad/comodidad (recomendado)</li>
                   <li>60-120 minutos: Máxima comodidad (dispositivos personales)</li>
                 </ul>
-              </div>
+              </details>
 
               <div className="user-profile__actions">
                 <button type="submit" className="btn user-profile__action-btn">
@@ -544,8 +566,8 @@ export default function UserProfile() {
                 <button 
                   type="button" 
                   onClick={() => {
-                    setEditingTimeout(false)
                     setSessionTimeout(user.session_timeout || 30)
+                    closeSetting(timeoutSummaryRef.current)
                     setError('')
                   }} 
                   className="btn secondary user-profile__action-btn"
@@ -555,116 +577,43 @@ export default function UserProfile() {
               </div>
             </div>
           </form>
-        ) : (
-          <div className="user-profile__center-panel">
-            <p className="user-profile__timeout-value">
-              {user.session_timeout || 30} minutos
-            </p>
-            <p className="user-profile__timeout-caption">
-              Tu sesión se cerrará automáticamente después de este tiempo sin actividad
-            </p>
+        </details>
+
+        <details>
+          <summary className="disclosure-label">Datos de la cuenta</summary>
+          <div className="record-details">
+            <p>Correo electrónico: <strong>{user.is_verified ? 'Verificado' : 'Pendiente'}</strong></p>
+            {lastLoginAt && <p>Último acceso: <time dateTime={lastLoginAt}>{new Date(lastLoginAt).toLocaleString('es-CO')}</time></p>}
+            {lastLoginIp && <p>Dirección IP: {lastLoginIp}</p>}
           </div>
-        )}
-      </div>
+        </details>
 
-      {/* Account Info */}
-      <div className="card">
-        <h2 className="user-profile__card-title">Información de la Cuenta</h2>
-        <div className="user-profile__account-row">
-          <span className="user-profile__account-label">Email Verificado:</span>
-          <span className={user.is_verified ? 'user-profile__account-status user-profile__account-status--verified' : 'user-profile__account-status user-profile__account-status--pending'}>
-            {user.is_verified ? 'Verificado' : 'Pendiente'}
-          </span>
-        </div>
-      </div>
-
-      {user.role === 'STUDENT' && (
-        <div 
-          className={`card user-profile__tutor-card ${highlightTutorSection ? 'user-profile__tutor-card--highlight' : ''}`}
-          id="tutor-invite-section"
-        >
-          <h2 className="user-profile__card-title">Invitar Acudiente</h2>
-          {tutorInvitationStatus?.has_tutor ? (
-            <div className="user-profile__info-card">
-              <p className="user-profile__status-title">
-                Ya tienes un acudiente vinculado.
-              </p>
-              <p className="user-profile__status-text">
-                {tutorInvitationStatus.tutor?.name || tutorInvitationStatus.tutor?.email}
-                {tutorInvitationStatus.tutor?.email ? ` (${tutorInvitationStatus.tutor.email})` : ''}
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleInviteTutor}>
-              <div className="user-profile__stack">
-                {tutorInvitationStatus?.pending_invitation && (
-                  <div className="user-profile__info-card">
-                    <p className="user-profile__status-title">
-                      Invitacion pendiente para {tutorInvitationStatus.pending_invitation.email}
-                    </p>
-                    <p className="user-profile__status-text user-profile__status-text--small">
-                      Puedes reenviar la invitacion al mismo correo desde aqui.
-                    </p>
-                  </div>
-                )}
-
-                <div className="form-group">
-                  <label htmlFor="tutor-invite-email"><strong>Correo del acudiente</strong></label>
-                  <input
-                    id="tutor-invite-email"
-                    type="email"
-                    value={tutorInviteEmail}
-                    onChange={(event) => setTutorInviteEmail(event.target.value)}
-                    placeholder="acudiente@correo.com"
-                    required
-                  />
-                </div>
-
-                <button type="submit" className="btn" disabled={isSubmittingTutorInvite}>
-                  {isSubmittingTutorInvite
-                    ? 'Enviando invitacion...'
-                    : tutorInvitationStatus?.pending_invitation
-                      ? 'Reenviar invitacion'
-                      : 'Enviar invitacion'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      )}
-
-      {/* Appearance Card */}
-      <div className="card">
-        <h2 className="user-profile__card-title">Apariencia</h2>
-        <div className="user-profile__appearance-row">
-          <div>
-            <p className="user-profile__status-title">
-              Tema de la interfaz
-            </p>
-            <p className="user-profile__appearance-caption">
-              Actualmente: {isDark ? 'Modo oscuro' : 'Modo claro'}
-            </p>
+        <details>
+          <summary className="disclosure-label">Apariencia</summary>
+          <div className="user-profile__appearance-row">
+            <p>Actualmente: {isDark ? 'Modo oscuro' : 'Modo claro'}</p>
+            <ThemeToggle />
           </div>
-          <ThemeToggle />
-        </div>
-      </div>
+        </details>
 
-      {/* Tour Guide */}
-      <div className="card">
-        <h2 className="user-profile__card-title">Tour de Bienvenida</h2>
-        <p className="user-profile__tour-text">
-          ¿Necesitas ayuda navegando la plataforma? Reinicia el tour interactivo para ver las funcionalidades principales.
-        </p>
-        <button 
-          onClick={() => {
-            resetTour(user)
-            navigate('/')
-          }} 
-          className="btn secondary user-profile__full-width-btn"
-        >
-          Reiniciar Tour de Bienvenida
-        </button>
-      </div>
+        <details>
+          <summary className="disclosure-label">Recorrido guiado</summary>
+          <button
+            type="button"
+            onClick={() => {
+              if (status === 'completed' || isActive) {
+                restartTour()
+              } else {
+                startOrResumeTour()
+              }
+              navigate(user.role === 'ADMIN' ? '/admin/dashboard' : '/')
+            }}
+            className="btn secondary"
+          >
+            {status === 'paused' ? 'Continuar recorrido' : status === 'idle' ? 'Iniciar recorrido' : 'Reiniciar recorrido'}
+          </button>
+        </details>
+      </section>
     </div>
   )
 }

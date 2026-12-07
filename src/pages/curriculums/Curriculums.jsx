@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { api } from '../../api/axios'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import { getApiErrorMessage } from '../../utils/apiErrorMessage'
 import { unwrapListData } from '../../utils/pagination'
 
@@ -14,9 +15,44 @@ const createInitialEditFormData = () => ({ ...INITIAL_EDIT_FORM_DATA })
 const INITIAL_CLONE_FORM_DATA = { curriculumId: null, curriculumName: '', gradeLevelId: '' }
 
 const SCOPE_LABELS = {
-  TENANT_DEFAULT: 'Global (Institucion)',
-  GRADE: 'Por Grado',
-  COURSE: 'Por Curso',
+  TENANT_DEFAULT: 'Institucional',
+  GRADE: 'Por grado',
+  COURSE: 'Por curso',
+}
+
+function CurriculumDialog({ dialogRef, title, onSubmit, error, submitting, submitLabel = 'Guardar', pendingLabel = 'Guardando...', children }) {
+  const titleId = useId()
+
+  function dismissFromBackdrop(event) {
+    if (submitting || event.target !== event.currentTarget) return
+
+    const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect()
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      event.currentTarget.close()
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="sections-modal modal-responsive"
+      aria-labelledby={titleId}
+      onCancel={(event) => { if (submitting) event.preventDefault() }}
+      onClick={dismissFromBackdrop}
+    >
+      <h2 id={titleId}>{title}</h2>
+      <form onSubmit={onSubmit}>
+        {children}
+        {error && <div className="alert alert-danger sections-modal__error" role="alert">{error}</div>}
+        <div className="sections-modal__actions">
+          <button type="submit" className="btn sections-modal__save" disabled={submitting}>{submitting ? pendingLabel : submitLabel}</button>
+          <button type="button" className="btn sections-modal__cancel" onClick={() => dialogRef.current.close()} disabled={submitting}>
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </dialog>
+  )
 }
 
 export default function Curriculums() {
@@ -26,59 +62,22 @@ export default function Curriculums() {
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState('')
 
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [isCloneModalOpen, setIsCloneModalOpen] = useState(false)
+  const createDialog = useRef(null)
+  const editDialog = useRef(null)
+  const cloneDialog = useRef(null)
+  const listTitle = useRef(null)
+  const deleteButton = useRef(null)
+  const [formError, setFormError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(null)
   const [formData, setFormData] = useState(() => createInitialFormData())
   const [editFormData, setEditFormData] = useState(() => createInitialEditFormData())
   const [editingCurriculumId, setEditingCurriculumId] = useState(null)
   const [cloneFormData, setCloneFormData] = useState(() => ({ ...INITIAL_CLONE_FORM_DATA }))
   const [submitting, setSubmitting] = useState(false)
 
-  const closeCreateModal = useCallback(() => {
-    setIsCreateModalOpen(false)
-    setFormData(createInitialFormData())
-  }, [])
-
-  const closeEditModal = useCallback(() => {
-    setIsEditModalOpen(false)
-    setEditingCurriculumId(null)
-    setEditFormData(createInitialEditFormData())
-  }, [])
-
-  const closeCloneModal = useCallback(() => {
-    setIsCloneModalOpen(false)
-    setCloneFormData({ ...INITIAL_CLONE_FORM_DATA })
-  }, [])
-
   useEffect(() => {
     fetchData()
   }, [])
-
-  useEffect(() => {
-    if (!isCreateModalOpen && !isCloneModalOpen && !isEditModalOpen) return
-
-    const handleEscape = (event) => {
-      if (event.key !== 'Escape' || submitting) {
-        return
-      }
-
-      if (isCloneModalOpen) {
-        closeCloneModal()
-        return
-      }
-
-      if (isEditModalOpen) {
-        closeEditModal()
-        return
-      }
-
-      closeCreateModal()
-    }
-
-    window.addEventListener('keydown', handleEscape)
-    return () => window.removeEventListener('keydown', handleEscape)
-  }, [isCreateModalOpen, isCloneModalOpen, isEditModalOpen, submitting, closeCreateModal, closeEditModal, closeCloneModal])
 
   const showSuccessMessage = (message) => {
     setSuccess(message)
@@ -99,8 +98,8 @@ export default function Curriculums() {
     } catch (err) {
       console.error(err)
       setError(getApiErrorMessage(err, {
-        action: 'cargar la configuracion de mallas curriculares',
-        fallback: 'No se pudo cargar la informacion de mallas y grados. Verifica tu institucion activa e intentalo nuevamente.',
+        action: 'cargar las mallas curriculares',
+        fallback: 'No se pudieron cargar las mallas y los grados. Verifica tu institución activa e inténtalo de nuevo.',
       }))
     } finally {
       setLoading(false)
@@ -108,47 +107,45 @@ export default function Curriculums() {
   }
 
   const openCreateModal = () => {
-    setError(null)
-    setSuccess('')
-    closeEditModal()
-    setIsCloneModalOpen(false)
+    if (submitting) return
     setFormData(createInitialFormData())
-    setIsCreateModalOpen(true)
+    openDialog(createDialog)
   }
 
   const openEditModal = (curriculum) => {
-    setError(null)
-    setSuccess('')
-    setIsCreateModalOpen(false)
-    setIsCloneModalOpen(false)
+    if (submitting) return
     setEditingCurriculumId(curriculum.id)
     setEditFormData({ name: curriculum.name || '' })
-    setIsEditModalOpen(true)
+    openDialog(editDialog)
   }
 
   const openCloneModal = (curriculum) => {
+    if (submitting) return
     if (gradeLevels.length === 0) {
       setError('Primero debes crear al menos un grado para poder clonar una malla.')
       return
     }
 
-    setError(null)
-    setSuccess('')
-    setIsCreateModalOpen(false)
-    closeEditModal()
     setCloneFormData({
       curriculumId: curriculum.id,
       curriculumName: curriculum.name,
       gradeLevelId: '',
     })
-    setIsCloneModalOpen(true)
+    openDialog(cloneDialog)
   }
 
-  const handleSubjectChange = (index, field, value) => {
+  const openDialog = (dialog) => {
+    setError(null)
+    setSuccess('')
+    setFormError('')
+    dialog.current.showModal()
+  }
+
+  const handleSubjectChange = (index, name) => {
     setFormData((prev) => ({
       ...prev,
       subjects: prev.subjects.map((subject, subjectIndex) => (
-        subjectIndex === index ? { ...subject, [field]: value } : subject
+        subjectIndex === index ? { name } : subject
       )),
     }))
   }
@@ -188,7 +185,7 @@ export default function Curriculums() {
       if (!cleanedName) {
         return {
           payload: null,
-          error: `La materia #${index + 1} debe incluir un nombre valido.`,
+          error: `La materia #${index + 1} debe incluir un nombre válido.`,
         }
       }
 
@@ -210,23 +207,24 @@ export default function Curriculums() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (submitting) return
 
     const { payload: subjectsPayload, error: subjectsError } = buildSubjectsPayload(formData.subjects)
     if (subjectsError) {
-      setError(subjectsError)
+      setFormError(subjectsError)
       setSuccess('')
       return
     }
 
     if (!subjectsPayload || subjectsPayload.length === 0) {
-      setError('Debes agregar al menos una materia para crear la malla.')
+      setFormError('Debes agregar al menos una materia para crear la malla.')
       setSuccess('')
       return
     }
 
     const curriculumName = String(formData.name || '').trim().replace(/\s+/g, ' ')
     if (!curriculumName) {
-      setError('Debes ingresar un nombre valido para la malla.')
+      setFormError('Debes ingresar un nombre válido para la malla.')
       setSuccess('')
       return
     }
@@ -238,15 +236,16 @@ export default function Curriculums() {
     }
 
     try {
+      setFormError('')
       setSubmitting(true)
       await api.post('/api/v1/courses/curriculums/', curriculumPayload)
-      closeCreateModal()
       await fetchData()
+      createDialog.current?.close()
       showSuccessMessage('Malla curricular guardada correctamente.')
     } catch (err) {
       console.error(err)
       setSuccess('')
-      setError(getApiErrorMessage(err, {
+      setFormError(getApiErrorMessage(err, {
         action: 'guardar la malla curricular',
         fallback: 'No se pudo guardar la malla curricular. Revisa el nombre, el alcance y las materias seleccionadas.',
       }))
@@ -257,35 +256,37 @@ export default function Curriculums() {
 
   const handleEditSubmit = async (event) => {
     event.preventDefault()
+    if (submitting) return
 
     if (!editingCurriculumId) {
-      setError('No se pudo identificar la malla a editar.')
+      setFormError('No se pudo identificar la malla a renombrar.')
       setSuccess('')
       return
     }
 
     const curriculumName = String(editFormData.name || '').trim().replace(/\s+/g, ' ')
     if (!curriculumName) {
-      setError('Debes ingresar un nombre valido para la malla.')
+      setFormError('Debes ingresar un nombre válido para la malla.')
       setSuccess('')
       return
     }
 
     try {
+      setFormError('')
       setSubmitting(true)
       await api.patch(`/api/v1/courses/curriculums/${editingCurriculumId}/`, {
         name: curriculumName,
       })
 
-      closeEditModal()
       await fetchData()
+      editDialog.current?.close()
       showSuccessMessage('Malla curricular actualizada correctamente.')
     } catch (err) {
       console.error(err)
       setSuccess('')
-      setError(getApiErrorMessage(err, {
+      setFormError(getApiErrorMessage(err, {
         action: 'actualizar la malla curricular',
-        fallback: 'No se pudo actualizar la malla curricular. Revisa el nombre e intentalo nuevamente.',
+        fallback: 'No se pudo renombrar la malla. Revisa el nombre e inténtalo de nuevo.',
       }))
     } finally {
       setSubmitting(false)
@@ -294,28 +295,30 @@ export default function Curriculums() {
 
   const handleCloneSubmit = async (event) => {
     event.preventDefault()
+    if (submitting) return
 
     const parsedGradeLevelId = Number.parseInt(cloneFormData.gradeLevelId, 10)
     if (Number.isNaN(parsedGradeLevelId) || parsedGradeLevelId < 1) {
-      setError('Debes seleccionar un grado valido para clonar la malla.')
+      setFormError('Debes seleccionar un grado válido para clonar la malla.')
       return
     }
 
     try {
+      setFormError('')
       setSubmitting(true)
       await api.post(`/api/v1/courses/curriculums/${cloneFormData.curriculumId}/clone-to-grade/`, {
         grade_level_id: parsedGradeLevelId,
       })
 
-      closeCloneModal()
       await fetchData()
+      cloneDialog.current?.close()
       showSuccessMessage('Malla curricular clonada correctamente para el grado seleccionado.')
     } catch (err) {
       console.error(err)
       setSuccess('')
-      setError(getApiErrorMessage(err, {
+      setFormError(getApiErrorMessage(err, {
         action: 'clonar la malla para el grado indicado',
-        fallback: 'No se pudo clonar la malla. Verifica que el grado exista y pertenezca a tu institucion.',
+        fallback: 'No se pudo clonar la malla. Verifica que el grado exista y pertenezca a tu institución.',
       }))
     } finally {
       setSubmitting(false)
@@ -323,6 +326,8 @@ export default function Curriculums() {
   }
 
   const handleToggleActive = async (curriculum) => {
+    if (submitting) return
+
     try {
       setSubmitting(true)
       await api.patch(`/api/v1/courses/curriculums/${curriculum.id}/`, {
@@ -340,23 +345,32 @@ export default function Curriculums() {
       setSuccess('')
       setError(getApiErrorMessage(err, {
         action: curriculum.is_active ? 'desactivar la malla curricular' : 'activar la malla curricular',
-        fallback: 'No se pudo actualizar el estado de la malla curricular. Intentalo nuevamente.',
+        fallback: 'No se pudo actualizar el estado de la malla. Inténtalo de nuevo.',
       }))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleDelete = async (curriculum) => {
-    const confirmationMessage = curriculum.scope_type === 'GRADE'
-      ? 'Seguro que queres eliminar esta malla? El grado volvera a usar la malla por defecto.'
-      : curriculum.is_default
-        ? 'Seguro que queres eliminar la malla por defecto? Las nuevas configuraciones no tendran una malla base.'
-        : 'Seguro que queres eliminar esta malla?'
+  const requestDelete = (event, curriculum) => {
+    if (submitting) return
+    setError(null)
+    setSuccess('')
+    deleteButton.current = event.currentTarget
+    setConfirmDelete(curriculum)
+  }
 
-    if (!window.confirm(confirmationMessage)) {
-      return
-    }
+  const cancelDelete = () => {
+    setConfirmDelete(null)
+    deleteButton.current?.focus()
+  }
+
+  const handleDelete = async () => {
+    const curriculum = confirmDelete
+    if (!curriculum || submitting) return
+
+    setConfirmDelete(null)
+    listTitle.current?.focus()
 
     try {
       setSubmitting(true)
@@ -368,313 +382,185 @@ export default function Curriculums() {
       setSuccess('')
       setError(getApiErrorMessage(err, {
         action: 'eliminar la malla curricular',
-        fallback: 'No se pudo eliminar la malla curricular. Intentalo nuevamente.',
+        fallback: 'No se pudo eliminar la malla curricular. Inténtalo de nuevo.',
       }))
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (loading && curriculums.length === 0) return <div>Cargando mallas curriculares...</div>
-
   return (
-    <div className="admin-page sections-page curriculums-page">
+    <div className="admin-page sections-page">
+      {confirmDelete && (
+        <ConfirmDialog
+          title="¿Eliminar malla?"
+          message={`Vas a eliminar «${confirmDelete.name}». Esta acción no se puede deshacer.${confirmDelete.is_default ? ' Es la malla predeterminada de la institución.' : ''}`}
+          onConfirm={handleDelete}
+          onCancel={cancelDelete}
+        />
+      )}
       <div className="sections-page__header">
-        <h1>Gestion de Mallas Curriculares</h1>
-        <button className="btn btn-primary" onClick={openCreateModal}>
-          Nueva Malla
+        <h1>Gestión de Mallas Curriculares</h1>
+        <button type="button" className="btn btn-primary" onClick={openCreateModal}>
+          Nueva malla
         </button>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
-      {success && <div className="alert alert-success">{success}</div>}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {success && <div className="alert alert-success" role="status">{success}</div>}
 
       <div className="card sections-page__list-card">
         <div className="sections-page__list-header">
-          <h2>Listado</h2>
+          <h2 id="curriculums-list-title" ref={listTitle} tabIndex={-1}>Mallas registradas</h2>
         </div>
 
-        <div className="table-container sections-table-container">
-          <table className="table mobile-card-view sections-table curriculums-table">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Alcance</th>
-                <th>Por defecto</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td data-label="Estado" colSpan="5" className="text-center">
-                    Cargando...
-                  </td>
-                </tr>
-              ) : curriculums.length === 0 ? (
-                <tr>
-                  <td data-label="Estado" colSpan="5" className="text-center">
-                    No hay mallas registradas. Crea la primera.
-                  </td>
-                </tr>
-              ) : (
-                curriculums.map((curriculum) => (
-                  <tr key={curriculum.id}>
-                    <td data-label="Nombre">{curriculum.name}</td>
-                    <td data-label="Alcance">{SCOPE_LABELS[curriculum.scope_type] || curriculum.scope_type}</td>
-                    <td data-label="Por defecto">{curriculum.is_default ? 'Si' : 'No'}</td>
-                    <td data-label="Estado">
-                      <span className={`badge ${curriculum.is_active ? 'badge-success' : 'badge-secondary'}`}>
-                        {curriculum.is_active ? 'Activa' : 'Inactiva'}
-                      </span>
-                    </td>
-                    <td data-label="Acciones">
-                      <div className="curriculums-table__actions">
-                        {curriculum.scope_type === 'TENANT_DEFAULT' && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-primary"
-                            onClick={() => openCloneModal(curriculum)}
-                            disabled={submitting}
-                          >
-                            Clonar para Grado
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-primary"
-                          onClick={() => openEditModal(curriculum)}
-                          disabled={submitting}
-                        >
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          className={`btn btn-sm secondary academic-admin__toggle-btn ${curriculum.is_active ? 'is-active' : 'is-inactive'}`}
-                          onClick={() => handleToggleActive(curriculum)}
-                          disabled={submitting}
-                        >
-                          {curriculum.is_active ? 'Desactivar' : 'Activar'}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDelete(curriculum)}
-                          disabled={submitting}
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {isCreateModalOpen && (
-        <div className="sections-modal-backdrop" onClick={!submitting ? closeCreateModal : undefined}>
-          <div
-            className="sections-modal modal-responsive"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="curriculums-create-modal-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="curriculums-create-modal-title">Nueva Malla</h2>
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label htmlFor="curriculum-name">Nombre de la Malla</label>
-                <input
-                  id="curriculum-name"
-                  type="text"
-                  className="form-control"
-                  value={formData.name}
-                  onChange={(event) => setFormData({ ...formData, name: event.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="curriculum-scope">Alcance</label>
-                <select
-                  id="curriculum-scope"
-                  className="form-control"
-                  value={formData.scope_type}
-                  onChange={(event) => setFormData({ ...formData, scope_type: event.target.value })}
-                >
-                  <option value="TENANT_DEFAULT">Global (Institucion)</option>
-                  <option value="GRADE">Por Grado</option>
-                  <option value="COURSE">Por Curso</option>
-                </select>
-              </div>
-
-              <div className="form-group curriculum-subjects-form-group">
-                <div className="curriculum-subjects-form-group__header">
-                  <label>Materias de la Malla</label>
+        {curriculums.length === 0 ? (
+          <p>{loading ? 'Cargando mallas curriculares...' : 'No hay mallas registradas. Crea la primera.'}</p>
+        ) : (
+          <ul className="dashboard-list sections-list" role="list" aria-labelledby="curriculums-list-title" aria-busy={loading}>
+            {curriculums.map((curriculum) => (
+              <li key={curriculum.id}>
+                <div className="sections-list__identity">
+                  <strong>{curriculum.name}</strong>
+                  <div className="dashboard-list__meta">
+                    {SCOPE_LABELS[curriculum.scope_type] || curriculum.scope_type}
+                    {curriculum.scope_type === 'GRADE' && curriculum.grade_level_name && `: ${curriculum.grade_level_name}`}
+                    {curriculum.scope_type === 'COURSE' && curriculum.course_name && `: ${curriculum.course_name}`}
+                    {' · '}
+                    <span>{curriculum.is_active ? 'Activa' : 'Inactiva'}</span>
+                    {curriculum.is_default && <> · <span>Predeterminada</span></>}
+                  </div>
+                </div>
+                <div className="sections-list__actions">
                   <button
                     type="button"
-                    className="btn secondary curriculum-subjects-form-group__add-btn"
-                    onClick={addSubjectRow}
-                    disabled={submitting}
+                    className="btn secondary"
+                    aria-label={`Renombrar ${curriculum.name}`}
+                    onClick={() => openEditModal(curriculum)}
                   >
-                    Agregar materia
+                    Renombrar
                   </button>
                 </div>
-
-                <p className="curriculum-subjects-form-group__hint">
-                  Defini las materias iniciales que van a componer esta malla curricular.
-                </p>
-
-                <div className="curriculum-subjects-list">
-                  {formData.subjects.map((subject, index) => (
-                    <div key={`curriculum-subject-${index}`} className="curriculum-subject-row">
-                      <div className="curriculum-subject-row__fields">
-                        <div className="form-group">
-                          <label htmlFor={`curriculum-subject-name-${index}`}>Materia #{index + 1}</label>
-                          <input
-                            id={`curriculum-subject-name-${index}`}
-                            type="text"
-                            className="form-control"
-                            value={subject.name}
-                            onChange={(event) => handleSubjectChange(index, 'name', event.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="btn danger curriculum-subject-row__remove-btn"
-                        onClick={() => removeSubjectRow(index)}
-                        disabled={submitting || formData.subjects.length === 1}
-                      >
-                        Quitar
+                <details className="sections-list__details">
+                  <summary className="disclosure-label" aria-label={`Más acciones de ${curriculum.name}`}>Más acciones</summary>
+                  <div className="sections-list__actions">
+                    {curriculum.scope_type === 'TENANT_DEFAULT' && (
+                      <button type="button" className="btn secondary" onClick={() => openCloneModal(curriculum)}>
+                        Clonar para grado
                       </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      onClick={() => handleToggleActive(curriculum)}
+                      aria-disabled={submitting}
+                    >
+                      {curriculum.is_active ? 'Desactivar' : 'Activar'}
+                    </button>
+                    <button type="button" className="btn secondary" onClick={(event) => requestDelete(event, curriculum)}>
+                      Eliminar
+                    </button>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-              <div className="sections-modal__actions">
-                <button type="submit" className="btn sections-modal__save" disabled={submitting}>
-                  {submitting ? 'Guardando...' : 'Guardar'}
-                </button>
-                <button
-                  type="button"
-                  className="btn sections-modal__cancel"
-                  onClick={closeCreateModal}
-                  disabled={submitting}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
+      <CurriculumDialog dialogRef={createDialog} title="Nueva malla" onSubmit={handleSubmit} error={formError} submitting={submitting}>
+        <div className="form-group">
+          <label htmlFor="curriculum-name">Nombre de la Malla</label>
+          <input
+            id="curriculum-name"
+            type="text"
+            className="form-control"
+            value={formData.name}
+            onChange={(event) => setFormData({ ...formData, name: event.target.value })}
+            required
+          />
         </div>
-      )}
-
-      {isEditModalOpen && (
-        <div className="sections-modal-backdrop" onClick={!submitting ? closeEditModal : undefined}>
-          <div
-            className="sections-modal modal-responsive"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="curriculums-edit-modal-title"
-            onClick={(event) => event.stopPropagation()}
+        <div className="form-group">
+          <label htmlFor="curriculum-scope">Alcance</label>
+          <select
+            id="curriculum-scope"
+            className="form-control"
+            value={formData.scope_type}
+            onChange={(event) => setFormData({ ...formData, scope_type: event.target.value })}
           >
-            <h2 id="curriculums-edit-modal-title">Editar Malla</h2>
-            <p className="curriculums-clone-modal__hint">
-              Desde esta pantalla puedes actualizar el nombre de la malla sin alterar sus materias.
-            </p>
-
-            <form onSubmit={handleEditSubmit}>
-              <div className="form-group">
-                <label htmlFor="curriculum-edit-name">Nombre de la Malla</label>
-                <input
-                  id="curriculum-edit-name"
-                  type="text"
-                  className="form-control"
-                  value={editFormData.name}
-                  onChange={(event) => setEditFormData({ ...editFormData, name: event.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="sections-modal__actions">
-                <button type="submit" className="btn sections-modal__save" disabled={submitting}>
-                  {submitting ? 'Guardando...' : 'Guardar cambios'}
-                </button>
-                <button
-                  type="button"
-                  className="btn sections-modal__cancel"
-                  onClick={closeEditModal}
-                  disabled={submitting}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
+            {Object.entries(SCOPE_LABELS).map(([scope, label]) => <option key={scope} value={scope}>{label}</option>)}
+          </select>
         </div>
-      )}
+        {formData.subjects.map((subject, index) => (
+          <div className="form-group" key={index}>
+            <label htmlFor={`curriculum-subject-name-${index}`}>Materia {index + 1}</label>
+            <div className="curriculum-subject-field">
+              <input
+                id={`curriculum-subject-name-${index}`}
+                type="text"
+                className="form-control"
+                value={subject.name}
+                onChange={(event) => handleSubjectChange(index, event.target.value)}
+                required
+              />
+              {formData.subjects.length > 1 && (
+                <button type="button" className="btn secondary" aria-label={`Quitar materia ${index + 1}`} onClick={() => removeSubjectRow(index)} disabled={submitting}>
+                  Quitar
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        <div className="form-group">
+          <button type="button" className="btn secondary" onClick={addSubjectRow} disabled={submitting}>Agregar materia</button>
+        </div>
+      </CurriculumDialog>
 
-      {isCloneModalOpen && (
-        <div className="sections-modal-backdrop" onClick={!submitting ? closeCloneModal : undefined}>
-          <div
-            className="sections-modal modal-responsive"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="curriculums-clone-modal-title"
-            onClick={(event) => event.stopPropagation()}
+      <CurriculumDialog
+        dialogRef={editDialog}
+        title="Renombrar malla"
+        onSubmit={handleEditSubmit}
+        error={formError}
+        submitting={submitting}
+        submitLabel="Guardar cambios"
+      >
+        <div className="form-group">
+          <label htmlFor="curriculum-edit-name">Nombre de la Malla</label>
+          <input
+            id="curriculum-edit-name"
+            type="text"
+            className="form-control"
+            value={editFormData.name}
+            onChange={(event) => setEditFormData({ name: event.target.value })}
+            required
+          />
+        </div>
+      </CurriculumDialog>
+
+      <CurriculumDialog
+        dialogRef={cloneDialog}
+        title="Clonar malla para grado"
+        onSubmit={handleCloneSubmit}
+        error={formError}
+        submitting={submitting}
+        submitLabel="Clonar"
+        pendingLabel="Clonando..."
+      >
+        <p className="form-group">Origen: <strong>{cloneFormData.curriculumName}</strong></p>
+        <div className="form-group">
+          <label htmlFor="curriculum-clone-grade">Grado destino</label>
+          <select
+            id="curriculum-clone-grade"
+            className="form-control"
+            value={cloneFormData.gradeLevelId}
+            onChange={(event) => setCloneFormData({ ...cloneFormData, gradeLevelId: event.target.value })}
+            required
           >
-            <h2 id="curriculums-clone-modal-title">Clonar Malla a Grado</h2>
-            <p className="curriculums-clone-modal__hint">
-              Se clonara <strong>{cloneFormData.curriculumName}</strong> al grado que selecciones.
-            </p>
-
-            <form onSubmit={handleCloneSubmit}>
-              <div className="form-group">
-                <label htmlFor="curriculum-clone-grade">Grado destino</label>
-                <select
-                  id="curriculum-clone-grade"
-                  className="form-control"
-                  value={cloneFormData.gradeLevelId}
-                  onChange={(event) => setCloneFormData({ ...cloneFormData, gradeLevelId: event.target.value })}
-                  required
-                >
-                  <option value="">Selecciona un grado</option>
-                  {gradeLevels.map((grade) => (
-                    <option key={grade.id} value={grade.id}>
-                      {grade.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sections-modal__actions">
-                <button type="submit" className="btn sections-modal__save" disabled={submitting}>
-                  {submitting ? 'Clonando...' : 'Clonar'}
-                </button>
-                <button
-                  type="button"
-                  className="btn sections-modal__cancel"
-                  onClick={closeCloneModal}
-                  disabled={submitting}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
+            <option value="">Selecciona un grado</option>
+            {gradeLevels.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
+          </select>
         </div>
-      )}
+      </CurriculumDialog>
     </div>
   )
 }

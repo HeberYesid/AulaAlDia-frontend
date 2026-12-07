@@ -73,9 +73,9 @@ export default function ResultsTab({
     if (resultSearch.trim()) {
       const search = resultSearch.toLowerCase()
       filtered = filtered.filter(r =>
-        r.student_email.toLowerCase().includes(search) ||
-        r.exercise_name.toLowerCase().includes(search) ||
-        (r.student_name && r.student_name.toLowerCase().includes(search))
+        r.student_email?.toLowerCase().includes(search) ||
+        r.exercise_name?.toLowerCase().includes(search) ||
+        r.student_name?.toLowerCase().includes(search)
       )
     }
     return filtered
@@ -275,14 +275,11 @@ export default function ResultsTab({
           {/* Stats cards */}
           {dash && dash.enrollments.length > 0 ? (
             <>
-              <div className="card card--static section-card">
-                <div className="section-header">
-                  <h3>Resumen</h3>
-                  <button className="btn secondary" onClick={handleExportCSV} disabled={exporting}>
-                    {exporting ? 'Exportando…' : 'Exportar CSV'}
-                  </button>
-                </div>
-
+              <details className="card card--static section-card">
+                <summary className="disclosure-label">Resumen y notas por estudiante</summary>
+                <button className="btn secondary" onClick={handleExportCSV} disabled={exporting}>
+                  {exporting ? 'Exportando…' : 'Exportar CSV'}
+                </button>
                 <div className="stats-grid results-tab__stats-grid">
                   <div className="stat-card">
                     <div className="stat-value">{dash.total_exercises}</div>
@@ -305,10 +302,6 @@ export default function ResultsTab({
                     <div className="stat-label results-tab__stat-label--on-solid">Por revisar</div>
                   </div>
                 </div>
-              </div>
-
-              {/* Dashboard Table */}
-              <div className="card card--static section-card">
                 <div className="section-header">
                   <h3>Notas por Estudiante</h3>
                 </div>
@@ -338,7 +331,7 @@ export default function ResultsTab({
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </details>
             </>
           ) : (
             <div className="card card--static section-card">
@@ -357,12 +350,6 @@ export default function ResultsTab({
           <div className="section-header">
             <h3>Resultados Individuales ({detailedResults.length})</h3>
           </div>
-
-          {isTeacherOrAdmin && (
-            <p className="notice results-tab__notice-gap">
-              Haz clic en &ldquo;Editar&rdquo; para cambiar el estado de cualquier resultado individual.
-            </p>
-          )}
 
           {/* Filters */}
           <div className="results-tab__filters">
@@ -399,7 +386,7 @@ export default function ResultsTab({
               <table className="table mobile-card-view results-tab__results-table">
                 <thead className="results-tab__results-head">
                   <tr>
-                    {isTeacherOrAdmin && <th>Estudiante</th>}
+                    {user?.role !== 'STUDENT' && <th>Estudiante</th>}
                     <th>Ejercicio</th>
                     <th>Resultado</th>
                     <th>Solución</th>
@@ -411,8 +398,8 @@ export default function ResultsTab({
                 <tbody>
                   {filteredResults.map(result => (
                     <tr key={result.id}>
-                      {isTeacherOrAdmin && (
-                        <td data-label="Estudiante" className="results-tab__truncate" title={result.student_email}>{result.student_email}</td>
+                      {user?.role !== 'STUDENT' && (
+                        <td data-label="Estudiante" className="results-tab__truncate" title={result.student_email}>{result.student_name || result.student_email || '—'}</td>
                       )}
                       <td data-label="Ejercicio" className="results-tab__truncate" title={result.exercise_name}>{result.exercise_name}</td>
                       <td data-label="Resultado">
@@ -463,15 +450,10 @@ export default function ResultsTab({
               <h3>Asignar Resultado Individual</h3>
               <button className="btn" onClick={openCreateResultForm}>Nuevo Resultado</button>
             </div>
-            <p className="notice results-tab__notice-reset">
-              Asigna resultados manualmente seleccionando un estudiante y un ejercicio.
-            </p>
           </div>
 
-          <div className="card card--static section-card">
-            <div className="section-header">
-              <h3>Cargar Resultados desde CSV</h3>
-            </div>
+          <details className="card card--static section-card">
+            <summary className="disclosure-label">Cargar resultados desde CSV</summary>
             <CSVUpload
               label="Cargar resultados (columnas: student_email, exercise_name, score[, comment])"
               uploadUrl={`/api/v1/courses/subjects/${id}/results/upload-csv/`}
@@ -480,7 +462,7 @@ export default function ResultsTab({
             <p className="notice results-tab__notice-top-sm">
               Los ejercicios se crean automáticamente si no existen al subir el CSV.
             </p>
-          </div>
+          </details>
         </>
       )}
 
