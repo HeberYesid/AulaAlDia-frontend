@@ -1458,8 +1458,8 @@ form {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.14em;
-  font-weight: 500;
   font: inherit;
+  font-weight: 500;
   line-height: inherit;
   padding: 0;
   transition: color var(--transition-fast);

@@ -87,7 +87,7 @@ export default function RegisterTutor() {
       }
     }
 
-    loadInvitation()
+    void loadInvitation()
 
     return () => {
       ignore = true
@@ -224,8 +224,8 @@ export default function RegisterTutor() {
 
           {invitation && (
             <div className="form-group">
-              <label>Estudiante Asociado (Hijo/a)</label>
-              <input 
+              <label htmlFor="invited-student">Estudiante Asociado (Hijo/a)</label>
+              <input id="invited-student"
                 type="text" 
                 value={invitation.student_name || invitation.student_email || 'No especificado'} 
                 readOnly 

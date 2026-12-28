@@ -3,6 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../axios'
 
 describe('renovación de sesión', () => {
+  it.each([
+    { access: 'new', refresh: { token: 'invalid' } },
+    { access: 'new', active_tenant_id: ['invalid'] },
+    { access: 'invalid\naccess' },
+  ])('rechaza una renovación inválida sin alterar la sesión', async (data) => {
+    const original = JSON.stringify({ refresh: 'initial' })
+    localStorage.setItem('auth', original)
+    api.setAccessToken('previous')
+    vi.spyOn(axios, 'post').mockResolvedValueOnce({ data })
+    await expect(api.refreshToken('initial')).rejects.toThrow('inválida')
+    expect(api.getAccessToken()).toBe('previous')
+    expect(localStorage.getItem('auth')).toBe(original)
+  })
+
   afterEach(() => {
     localStorage.clear()
     api.setAccessToken(null)

@@ -35,7 +35,7 @@ export default function CSVUpload({ label, uploadUrl, onComplete }) {
       <label htmlFor="csv-file-input">{label}</label>
       <input id="csv-file-input" type="file" accept=".csv" onChange={(e) => setFile(e.target.files?.[0])} />
       <div className="form-actions">
-        <button className="btn" disabled={!file || loading}>{loading ? 'Cargando...' : 'Subir CSV'}</button>
+        <button type="submit" className="btn" disabled={!file || loading}>{loading ? 'Cargando...' : 'Subir CSV'}</button>
         {message && <span className="notice" role="status" aria-live="polite" aria-atomic="true">{message}</span>}
       </div>
     </form>

@@ -56,13 +56,13 @@ export default function NotificationsPage() {
   }
 
   useEffect(() => {
-    load()
+    void load()
   }, [])
 
   async function markAll() {
     try {
       await markAllCourseNotificationsRead()
-      load()
+      await load()
     } catch (err) {
       console.error('Error marking all as read:', err)
     }
@@ -71,7 +71,7 @@ export default function NotificationsPage() {
   async function toggleRead(item) {
     try {
       await updateCourseNotificationReadState(item.id, !item.is_read)
-      load()
+      await load()
     } catch (err) {
       console.error('Error toggling read status:', err)
     }
@@ -85,7 +85,7 @@ export default function NotificationsPage() {
         setConfirmDialog(null)
         try {
           await deleteCourseNotification(id)
-          load()
+          await load()
         } catch (err) {
           console.error('Error deleting notification:', err)
         }
@@ -101,7 +101,7 @@ export default function NotificationsPage() {
         setConfirmDialog(null)
         try {
           await deleteAllCourseNotifications()
-          load()
+          await load()
         } catch (err) {
           console.error('Error deleting all notifications:', err)
         }

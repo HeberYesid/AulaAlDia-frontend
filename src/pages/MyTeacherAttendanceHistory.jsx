@@ -64,7 +64,7 @@ export default function MyTeacherAttendanceHistory() {
   }
 
   useEffect(() => {
-    loadLogs()
+    void loadLogs()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

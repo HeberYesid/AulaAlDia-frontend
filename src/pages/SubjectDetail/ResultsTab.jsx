@@ -207,8 +207,8 @@ export default function ResultsTab({
         score: Number(createScore),
         comment: createComment
       })
-      const enrollment = enrollments.find(e => e.id === parseInt(selectedEnrollmentId))
-      const exercise = exercises.find(ex => ex.id === parseInt(selectedExerciseId))
+      const enrollment = enrollments.find(e => e.id === Number.parseInt(selectedEnrollmentId))
+      const exercise = exercises.find(ex => ex.id === Number.parseInt(selectedExerciseId))
       setSuccess(`Resultado asignado: ${enrollment?.student?.email} - ${exercise?.name} → Nota ${Number(createScore).toFixed(2)}`)
       closeCreateResultForm()
       loadAll()

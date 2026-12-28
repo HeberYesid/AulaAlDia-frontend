@@ -21,7 +21,7 @@ export default function GradeLevels() {
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
-    fetchGrades()
+    void fetchGrades()
   }, [])
 
   const fetchGrades = async () => {

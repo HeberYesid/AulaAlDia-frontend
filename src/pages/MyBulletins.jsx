@@ -126,12 +126,12 @@ export default function MyBulletins() {
   const handleKeyDownCard = (event, bulletinId) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      loadBulletinDetail(bulletinId)
+      void loadBulletinDetail(bulletinId)
     }
   }
 
   const getGradeTone = (grade) => {
-    const g = parseFloat(grade)
+    const g = Number.parseFloat(grade)
     if (g >= 4.5) return 'my-bulletins__tone--success'
     if (g >= 3.0) return 'my-bulletins__tone--warning'
     return 'my-bulletins__tone--danger'
@@ -357,10 +357,10 @@ export default function MyBulletins() {
                                 <tr key={entry.id}>
                                   <td data-label="Materia">{entry.subject_name}</td>
                                   <td data-label="Nota" className={`my-bulletins__grade-cell ${getGradeTone(entry.grade)}`}>
-                                    {parseFloat(entry.grade).toFixed(2)}
+                                    {Number.parseFloat(entry.grade).toFixed(2)}
                                   </td>
                                   <td data-label="Promedio" className="my-bulletins__text-center">
-                                    <StatusBadge status={null} grade={parseFloat(entry.average_score)} />
+                                    <StatusBadge status={null} grade={Number.parseFloat(entry.average_score)} />
                                   </td>
                                   <td data-label="Calificados" className="my-bulletins__text-center my-bulletins__tone--success">
                                     {entry.graded_count}

@@ -88,7 +88,7 @@ export default function RegisterTeacher() {
       }
     }
 
-    loadInvitation()
+    void loadInvitation()
 
     return () => {
       ignore = true

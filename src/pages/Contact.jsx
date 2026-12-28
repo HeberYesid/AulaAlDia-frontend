@@ -69,7 +69,7 @@ export default function Contact() {
     }
 
     // Validar email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@.]+$/
     if (!emailRegex.test(formData.email)) {
       setStatus({
         type: 'error',
@@ -339,7 +339,7 @@ export default function Contact() {
             </div>
 
             <div className="form-group">
-              <label id="contact-security-verification-label">Verificación de seguridad *</label>
+              <span id="contact-security-verification-label">Verificación de seguridad *</span>
               <TurnstileCaptcha
                 ref={turnstileRef}
                 id="contact-security-verification"

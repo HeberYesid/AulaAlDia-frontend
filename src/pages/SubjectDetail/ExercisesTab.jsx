@@ -192,7 +192,7 @@ export default function ExercisesTab({ user, id, exercises, loadAll, setError, s
         <ConfirmDialog
           title="¿Eliminar ejercicio?"
           message={`¿Estás seguro de eliminar el ejercicio "${confirmDeleteExercise.name}"? Esto eliminará todos los resultados asociados. Esta acción no se puede deshacer.`}
-          onConfirm={() => { const ex = confirmDeleteExercise; setConfirmDeleteExercise(null); handleDeleteExercise(ex.id) }}
+          onConfirm={() => { const ex = confirmDeleteExercise; setConfirmDeleteExercise(null); return handleDeleteExercise(ex.id) }}
           onCancel={() => setConfirmDeleteExercise(null)}
         />
       )}

@@ -33,9 +33,9 @@ api.refreshToken = function (refreshToken) {
         throw new axios.CanceledError('La sesión cambió durante la renovación.')
       }
       setTokens({
-        access: data.access,
-        refresh: data.refresh || refreshToken,
-        active_tenant_id: data.active_tenant_id ?? getActiveTenantId(),
+        access: data?.access,
+        refresh: data?.refresh ?? refreshToken,
+        active_tenant_id: data?.active_tenant_id ?? getActiveTenantId(),
       })
       return data
     })
@@ -69,16 +69,19 @@ function getTokens() {
   }
 }
 
-function setTokens(tokens) {
-  if ('access' in tokens) {
-    memoryAccessToken = tokens.access || null
-    delete tokens.access
+function setTokens({ access, refresh, active_tenant_id: tenantId }) {
+  const validToken = (value) => typeof value === 'string' && value.length > 0 &&
+    value.length <= 16384 && !/[^!-~]/.test(value)
+  if (!validToken(access) || !validToken(refresh) ||
+      (tenantId != null && (typeof tenantId !== 'string' || !/^[\w-]{1,128}$/.test(tenantId)))) {
+    throw new Error('Respuesta de renovación de sesión inválida.')
   }
 
-  const raw = localStorage.getItem('auth')
-  const current = raw ? JSON.parse(raw) : {}
-  const next = { ...current, ...tokens }
+  const current = JSON.parse(localStorage.getItem('auth') || '{}')
+  delete current.access
+  const next = { ...current, refresh, active_tenant_id: tenantId }
   localStorage.setItem('auth', JSON.stringify(next))
+  memoryAccessToken = access
 }
 
 function notifyAuthInvalidated() {

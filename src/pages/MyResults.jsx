@@ -34,7 +34,7 @@ export default function MyResults() {
   }
 
   useEffect(() => {
-    load()
+    void load()
   }, [])
 
   // Calcular estadísticas generales

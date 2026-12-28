@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { api } from "../api/axios";
 import { getApiErrorMessage } from "../utils/apiErrorMessage";
 import { unwrapListData } from "../utils/pagination";
@@ -8,6 +8,7 @@ export default function HierarchicalSelector({ onSelectSubject }) {
   const [courses, setCourses] = useState([]);
   const [subjects, setSubjects] = useState([]);
 
+  const selectorId = useId();
   const [selectedGrade, setSelectedGrade] = useState("");
   const [selectedCourse, setSelectedCourse] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
@@ -16,7 +17,7 @@ export default function HierarchicalSelector({ onSelectSubject }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetchInitialData();
+    void fetchInitialData();
   }, []);
 
   const fetchInitialData = async () => {
@@ -50,7 +51,7 @@ export default function HierarchicalSelector({ onSelectSubject }) {
       const courses = unwrapListData(res.data);
       // Usually would be filtered by query param if backend supported it,
       // or we can filter locally. Assuming the endpoint returns all for now, filter locally:
-      const filtered = courses.filter(c => c.grade_level === parseInt(gradeId, 10));
+      const filtered = courses.filter(c => c.grade_level === Number.parseInt(gradeId, 10));
       setCourses(filtered);
       setError(null);
     } catch (err) {
@@ -73,7 +74,7 @@ export default function HierarchicalSelector({ onSelectSubject }) {
     setSelectedSubject("");
     setCourses([]);
     if (gradeId) {
-      fetchCoursesForGrade(gradeId);
+      void fetchCoursesForGrade(gradeId);
     }
     if (onSelectSubject) onSelectSubject(null);
   };
@@ -88,7 +89,7 @@ export default function HierarchicalSelector({ onSelectSubject }) {
   const handleSubjectChange = (e) => {
     const subjectId = e.target.value;
     setSelectedSubject(subjectId);
-    const subject = subjects.find(s => s.id === parseInt(subjectId, 10));
+    const subject = subjects.find(s => s.id === Number.parseInt(subjectId, 10));
     if (onSelectSubject) onSelectSubject(subject);
   };
 
@@ -103,7 +104,7 @@ export default function HierarchicalSelector({ onSelectSubject }) {
     if (!ctx) return false; // Not part of the new hierarchy
 
     if (selectedCourse) {
-      return ctx.course_id === parseInt(selectedCourse, 10);
+      return ctx.course_id === Number.parseInt(selectedCourse, 10);
     } else {
       // If grade is selected but course is not, maybe show all subjects for that grade
       // We would need grade_id in context, but we only have grade_level (name).
@@ -120,8 +121,8 @@ export default function HierarchicalSelector({ onSelectSubject }) {
       
       <div className="grid cols-3" style={{ gap: "1rem" }}>
         <div>
-          <label>Grado</label>
-          <select 
+          <label htmlFor={selectorId + "-grade"}>Grado</label>
+          <select id={selectorId + "-grade"}
             className="form-control" 
             value={selectedGrade} 
             onChange={handleGradeChange}
@@ -135,8 +136,8 @@ export default function HierarchicalSelector({ onSelectSubject }) {
         </div>
 
         <div>
-          <label>Curso / Sección</label>
-          <select 
+          <label htmlFor={selectorId + "-course"}>Curso / Sección</label>
+          <select id={selectorId + "-course"}
             className="form-control" 
             value={selectedCourse} 
             onChange={handleCourseChange}
@@ -150,8 +151,8 @@ export default function HierarchicalSelector({ onSelectSubject }) {
         </div>
 
         <div>
-          <label>Materia</label>
-          <select 
+          <label htmlFor={selectorId + "-subject"}>Materia</label>
+          <select id={selectorId + "-subject"}
             className="form-control" 
             value={selectedSubject} 
             onChange={handleSubjectChange}

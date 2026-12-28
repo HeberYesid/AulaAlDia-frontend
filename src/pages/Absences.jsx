@@ -99,8 +99,8 @@ export default function Absences() {
   }
 
   useEffect(() => {
-    loadAbsences()
-    loadSubjects()
+    void loadAbsences()
+    void loadSubjects()
   }, [])
 
   useEffect(() => {
@@ -109,7 +109,7 @@ export default function Absences() {
       return
     }
 
-    loadSubjectStudents(form.subject_id)
+    void loadSubjectStudents(form.subject_id)
   }, [form.subject_id, showForm])
 
   const filteredAbsences = useMemo(() => {
@@ -181,7 +181,7 @@ export default function Absences() {
       setForm(INITIAL_FORM)
       setSubjectStudents([])
       setShowForm(false)
-      loadAbsences()
+      await loadAbsences()
     } catch (err) {
       const data = err.response?.data
       if (data) {
@@ -206,7 +206,7 @@ export default function Absences() {
         setConfirmDialog(null)
         try {
           await api.delete(`/api/v1/courses/absences/${id}/`)
-          loadAbsences()
+          await loadAbsences()
         } catch (err) {
           console.error('Error deleting absence:', err)
         }

@@ -110,7 +110,7 @@ export default function AcademicSettings() {
 
   function handlePeriodStatusAction(period) {
     if (period.is_closed) {
-      handleTogglePeriodStatus(period)
+      void handleTogglePeriodStatus(period)
       return
     }
 

@@ -21,7 +21,7 @@ export default function Sections() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    fetchSections();
+    void fetchSections();
   }, []);
 
   const fetchSections = async () => {
