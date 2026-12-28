@@ -1,3 +1,4 @@
+import { useRegistrationInvitation } from '../hooks/useRegistrationInvitation'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext'
@@ -16,7 +17,6 @@ export default function RegisterTutor() {
   const tenantIdFromQuery = searchParams.get('tenant_id')?.trim() || null
   const codeFromQuery = searchParams.get('code')?.trim().toUpperCase() || ''
 
-  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -24,9 +24,8 @@ export default function RegisterTutor() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [invitationCode, setInvitationCode] = useState(codeFromQuery)
-  const [invitation, setInvitation] = useState(null)
-  const [invitationError, setInvitationError] = useState('')
-  const [isLoadingInvitation, setIsLoadingInvitation] = useState(Boolean(codeFromQuery))
+  const { email, setEmail, invitation, invitationError, isLoadingInvitation } =
+    useRegistrationInvitation(codeFromQuery, 'tutor')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -48,51 +47,6 @@ export default function RegisterTutor() {
 
     setApiActiveTenantId(tenantIdFromQuery)
   }, [tenantIdFromQuery])
-
-  useEffect(() => {
-    if (!codeFromQuery) {
-      setInvitation(null)
-      setInvitationError('')
-      setIsLoadingInvitation(false)
-      return
-    }
-
-    let ignore = false
-
-    async function loadInvitation() {
-      setIsLoadingInvitation(true)
-      setInvitationError('')
-
-      try {
-        const { data } = await api.get(`/api/v1/auth/tutor-invitations/${encodeURIComponent(codeFromQuery)}/`)
-        if (ignore) return
-
-        setInvitation(data)
-        setEmail(data.email || '')
-        if (data.tenant_id) {
-          setApiActiveTenantId(data.tenant_id)
-        }
-      } catch (err) {
-        if (ignore) return
-
-        setInvitation(null)
-        setInvitationError(getApiErrorMessage(err, {
-          action: 'validar la invitacion de acudiente',
-          fallback: 'No se pudo validar la invitacion de acudiente. Verifica el codigo e intentalo de nuevo.',
-        }))
-      } finally {
-        if (!ignore) {
-          setIsLoadingInvitation(false)
-        }
-      }
-    }
-
-    void loadInvitation()
-
-    return () => {
-      ignore = true
-    }
-  }, [codeFromQuery])
 
   async function onSubmit(e) {
     e.preventDefault()
