@@ -1,8 +1,8 @@
-﻿# AulaAlDia — Frontend
+﻿# Aula al Día · Gestión académica
 
-Aplicación web SPA construida con **React 18 + Vite** para la plataforma educativa **AulaAlDia**. Permite gestionar horarios, materias, notas, boletines, mensajería interna, notificaciones y mucho más, adaptándose a tres roles principales: **Estudiante**, **Docente** y **Administrador**.
+Estudiantes, docentes y administradores comparten una plataforma con vistas distintas para horarios, notas y comunicación escolar.
 
----
+[Abrir demo](https://aula-al-dia-frontend.vercel.app) · [Rutas de la aplicación](src/App.jsx) · [Recorridos de extremo a extremo](e2e)
 
 ## Tabla de contenidos
 
