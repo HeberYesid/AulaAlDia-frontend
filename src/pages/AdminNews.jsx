@@ -298,7 +298,7 @@ export default function AdminNews() {
 
                   {targetScope === 'ROLES' && (
                     <div className="admin-news__field admin-news__field--wide">
-                      <label className="admin-news__field-label">Roles destinatarios</label>
+                      <span className="admin-news__field-label">Roles destinatarios</span>
                       <div className="admin-news__target-grid" role="group" aria-label="Seleccionar roles destinatarios">
                         {TARGET_ROLE_OPTIONS.map((option) => (
                           <label key={option.value} className="admin-news__target-option">
@@ -316,7 +316,7 @@ export default function AdminNews() {
 
                   {targetScope === 'COURSES' && (
                     <div className="admin-news__field admin-news__field--wide">
-                      <label className="admin-news__field-label">Cursos destinatarios</label>
+                      <span className="admin-news__field-label">Cursos destinatarios</span>
                       <div className="admin-news__target-grid admin-news__target-grid--courses" role="group" aria-label="Seleccionar cursos destinatarios">
                         {availableCourses.map((course) => (
                           <label key={course.id} className="admin-news__target-option">

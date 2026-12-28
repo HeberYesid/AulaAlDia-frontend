@@ -31,7 +31,7 @@ export default function Courses() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, []);
 
   const fetchData = async () => {

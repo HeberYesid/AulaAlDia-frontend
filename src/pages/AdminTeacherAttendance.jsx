@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import { listTeacherAttendanceLogs } from '../hooks/useTeacherAttendance'
-import { getApiErrorMessage } from '../utils/apiErrorMessage'
+import { useAttendanceLogs } from '../hooks/useAttendanceLogs'
 
 const INITIAL_FILTERS = {
   teacher_id: '',
@@ -11,13 +11,10 @@ const INITIAL_FILTERS = {
   order: 'desc',
 }
 
-function buildQueryParams(filters) {
-  return Object.entries(filters).reduce((acc, [key, value]) => {
-    if (value !== '' && value !== null && value !== undefined) {
-      acc[key] = value
-    }
-    return acc
-  }, {})
+const ERROR_CONTEXT = {
+  action: 'cargar los registros de asistencia docente',
+  fallback:
+    'No se pudieron cargar los registros de asistencia docente. Verificá los filtros y reintentá.',
 }
 
 function formatDateTime(value) {
@@ -36,39 +33,8 @@ function formatDateTime(value) {
 }
 
 export default function AdminTeacherAttendance() {
-  const [filters, setFilters] = useState(INITIAL_FILTERS)
-  const [logs, setLogs] = useState([])
-  const [selectedLog, setSelectedLog] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  async function loadLogs(nextFilters = filters) {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await listTeacherAttendanceLogs(buildQueryParams(nextFilters))
-      setLogs(Array.isArray(data) ? data : [])
-      setSelectedLog((prev) => {
-        if (!prev) return null
-        return (Array.isArray(data) ? data : []).find((log) => log.id === prev.id) || null
-      })
-    } catch (err) {
-      setError(
-        getApiErrorMessage(err, {
-          action: 'cargar los registros de asistencia docente',
-          fallback:
-            'No se pudieron cargar los registros de asistencia docente. Verificá los filtros y reintentá.',
-        })
-      )
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadLogs()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const { filters, logs, selectedLog, setSelectedLog, loading, error, handleFilterChange, handleSubmit, handleClear } =
+    useAttendanceLogs(listTeacherAttendanceLogs, INITIAL_FILTERS, ERROR_CONTEXT)
 
   const statusLabel = useMemo(
     () => ({
@@ -77,20 +43,6 @@ export default function AdminTeacherAttendance() {
     }),
     []
   )
-
-  const handleFilterChange = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }))
-  }
-
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-    await loadLogs(filters)
-  }
-
-  const handleClear = async () => {
-    setFilters(INITIAL_FILTERS)
-    await loadLogs(INITIAL_FILTERS)
-  }
 
   return (
     <section className="fade-in" style={{ display: 'grid', gap: 'var(--space-lg)' }}>

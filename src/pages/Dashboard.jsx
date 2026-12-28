@@ -143,7 +143,7 @@ export default function Dashboard() {
       return
     }
 
-    loadSubjects()
+    void loadSubjects()
   }, [user, tenantsLoaded, shouldPromptTenantSelection, shouldDenyTenantAccess, activeTenantId])
 
   async function loadTeacherAttendance() {
@@ -267,7 +267,7 @@ export default function Dashboard() {
       return
     }
 
-    loadTeacherAttendance()
+    void loadTeacherAttendance()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.role, tenantsLoaded, shouldPromptTenantSelection, shouldDenyTenantAccess, activeTenantId])
 
@@ -329,7 +329,7 @@ export default function Dashboard() {
         try {
           await api.delete(`/api/v1/courses/subjects/${subject.id}/`)
           setSuccess(`Materia "${subject.name}" eliminada exitosamente`)
-          loadSubjects()
+          void loadSubjects()
           setTimeout(() => setSuccess(''), 3000)
         } catch (err) {
           console.error('Error deleting subject:', err)

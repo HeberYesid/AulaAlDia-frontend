@@ -31,9 +31,9 @@ function shiftHexColor(hexColor, amount) {
   const normalized = normalizeHexColor(hexColor)
   if (!normalized) return hexColor
 
-  const r = parseInt(normalized.slice(1, 3), 16)
-  const g = parseInt(normalized.slice(3, 5), 16)
-  const b = parseInt(normalized.slice(5, 7), 16)
+  const r = Number.parseInt(normalized.slice(1, 3), 16)
+  const g = Number.parseInt(normalized.slice(3, 5), 16)
+  const b = Number.parseInt(normalized.slice(5, 7), 16)
 
   const applyShift = (channel) => {
     if (amount >= 0) {
@@ -54,9 +54,9 @@ function hexToRgba(hexColor, alpha) {
   const normalized = normalizeHexColor(hexColor)
   if (!normalized) return hexColor
 
-  const r = parseInt(normalized.slice(1, 3), 16)
-  const g = parseInt(normalized.slice(3, 5), 16)
-  const b = parseInt(normalized.slice(5, 7), 16)
+  const r = Number.parseInt(normalized.slice(1, 3), 16)
+  const g = Number.parseInt(normalized.slice(3, 5), 16)
+  const b = Number.parseInt(normalized.slice(5, 7), 16)
 
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
@@ -226,15 +226,9 @@ export function AuthProvider({ children }) {
       const { data } = await api.get('/api/v1/courses/active-school-year-status/')
       setHasActiveSchoolYear(Boolean(data?.has_active_school_year))
       setActiveSchoolYear(data?.school_year || null)
-    } catch (error) {
-      const errorCode = error?.response?.data?.error_code
-      if (errorCode === 'NO_ACTIVE_SCHOOL_YEAR' || error?.response?.status === 409) {
-        setHasActiveSchoolYear(false)
-        setActiveSchoolYear(null)
-      } else {
-        setHasActiveSchoolYear(false)
-        setActiveSchoolYear(null)
-      }
+    } catch {
+      setHasActiveSchoolYear(false)
+      setActiveSchoolYear(null)
     } finally {
       setSchoolYearGateLoaded(true)
     }
@@ -420,7 +414,7 @@ export function AuthProvider({ children }) {
       return
     }
 
-    fetchMyTenants()
+    void fetchMyTenants()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, access])
 
@@ -432,7 +426,7 @@ export function AuthProvider({ children }) {
       return
     }
 
-    fetchActiveSchoolYearStatus()
+    void fetchActiveSchoolYearStatus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, access, activeTenantId])
 

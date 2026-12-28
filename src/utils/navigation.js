@@ -496,5 +496,4 @@ export function getContextualTipByPath(user, pathname, options = {}) {
 export function getOnboardingNavigationItems(user, options = {}) {
   return getNavigationItems(user, { surface: 'sidebar', ...options })
     .filter((item) => item.tourId)
-    .filter((item) => item.onboarding !== false)
 }

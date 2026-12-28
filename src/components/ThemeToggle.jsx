@@ -39,11 +39,6 @@ export default function ThemeToggle() {
       <span className="theme-icon" aria-hidden="true">
         {isDark ? '☀️' : '🌙'}
       </span>
-      
-      {/* 📝 Texto descriptivo del botón */}
-      <span className="theme-text">
-        {isDark ? '' : ''}
-      </span>
     </button>
   )
 }

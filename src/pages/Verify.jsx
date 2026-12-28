@@ -19,7 +19,7 @@ export default function Verify() {
         setStatus('Token inválido o expirado.')
       }
     }
-    run()
+    void run()
   }, [])
 
   return (

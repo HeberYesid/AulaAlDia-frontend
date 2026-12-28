@@ -3,8 +3,7 @@ export function sanitizeAcademicPeriodLabel(label) {
   if (!value) return '-'
 
   const withoutLegacyStatusSuffix = value
-    .replace(/\s*\(\s*cerrado\s*\)\s*$/iu, '')
-    .replace(/\s*\(\s*abierto\s*\)\s*$/iu, '')
+    .replace(/\(\s*(?:cerrado|abierto)\s*\)$/iu, '')
     .trim()
 
   return withoutLegacyStatusSuffix || value

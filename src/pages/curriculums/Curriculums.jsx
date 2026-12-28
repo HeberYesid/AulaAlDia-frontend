@@ -76,7 +76,7 @@ export default function Curriculums() {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    fetchData()
+    void fetchData()
   }, [])
 
   const showSuccessMessage = (message) => {
