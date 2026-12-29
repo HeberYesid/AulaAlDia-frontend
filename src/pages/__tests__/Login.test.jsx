@@ -8,11 +8,6 @@ import * as axios from '../../api/axios'
 
 const mockNavigate = vi.fn()
 
-const ROUTER_FUTURE_FLAGS = {
-  v7_startTransition: true,
-  v7_relativeSplatPath: true,
-}
-
 vi.mock('../../api/axios', async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -46,7 +41,7 @@ vi.mock('@react-oauth/google', () => ({
 
 describe('Login Component', () => {
   const renderLogin = () => render(
-    <MemoryRouter future={ROUTER_FUTURE_FLAGS}>
+    <MemoryRouter>
       <Login />
     </MemoryRouter>
   )
@@ -201,7 +196,6 @@ describe('Login Component', () => {
     render(
       <MemoryRouter
         initialEntries={['/login?tenant_id=22222222-2222-2222-2222-222222222222']}
-        future={ROUTER_FUTURE_FLAGS}
       >
         <Login />
       </MemoryRouter>
@@ -225,7 +219,6 @@ describe('Login Component', () => {
     render(
       <MemoryRouter
         initialEntries={['/login?tenant_id=22222222-2222-2222-2222-222222222222']}
-        future={ROUTER_FUTURE_FLAGS}
       >
         <Login />
       </MemoryRouter>

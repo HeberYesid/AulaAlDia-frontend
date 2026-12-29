@@ -12,7 +12,7 @@ import './styles/markdown.css'
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
 
 const app = (
-  <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+  <BrowserRouter>
     <ThemeProvider>
       <AuthProvider>
         <TourProvider>
