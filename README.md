@@ -1,8 +1,27 @@
 ﻿# Aula al Día · Gestión académica
 
+[English](README.en.md)
+
 Estudiantes, docentes y administradores comparten una plataforma con vistas distintas para horarios, notas y comunicación escolar.
 
 [Abrir demo](https://aula-al-dia-frontend.vercel.app) · [Rutas de la aplicación](src/App.jsx) · [Recorridos de extremo a extremo](e2e)
+
+## Recorrido para revisar el proyecto
+
+Abre la [portada pública](https://aula-al-dia-frontend.vercel.app/home) y la [pantalla de ingreso](https://aula-al-dia-frontend.vercel.app/login). Los paneles requieren cuenta y permisos de institución. El [recorrido de Playwright](docs/04-quality/e2e-api-real.md) usa cuentas ficticias y una API desechable para comprobar el ingreso y el aislamiento de materias entre dos instituciones.
+
+```mermaid
+flowchart LR
+    Browser["Navegador"] --> Providers["React: estado de sesión y tema"]
+    Providers --> Router["React Router: rutas públicas y protegidas"]
+    Router --> Screens["Vistas por rol"]
+    Screens --> Client["Axios: sesión, renovación e institución"]
+    Client --> API["API Django REST"]
+```
+
+- Las rutas y los permisos de navegación se pueden seguir desde [App.jsx](src/App.jsx). La API aplica los permisos sobre los datos.
+- El [cliente Axios](src/api/axios.js) concentra la renovación de sesión. El [ADR de renovación](docs/05-adr/0003-silent-token-refresh.md) recoge esa decisión y el [ADR de estilos](docs/05-adr/0004-css-vars-tenant-branding.md) explica el uso de variables CSS para la identidad de cada institución.
+- [Frontend CI](https://github.com/HeberYesid/AulaAlDia-frontend/actions/workflows/ci.yml) instala desde el lockfile y ejecuta lint, build, integración y cobertura. El recorrido en navegador con PostgreSQL está definido en el [workflow manual del backend](https://github.com/HeberYesid/AulaAlDia-backend-public/actions/workflows/aula-e2e.yml).
 
 ## Tabla de contenidos
 
