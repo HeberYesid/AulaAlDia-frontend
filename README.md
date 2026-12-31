@@ -21,7 +21,7 @@ flowchart LR
 
 - Las rutas y los permisos de navegación se pueden seguir desde [App.jsx](src/App.jsx). La API aplica los permisos sobre los datos.
 - El [cliente Axios](src/api/axios.js) concentra la renovación de sesión. El [ADR de renovación](docs/05-adr/0003-silent-token-refresh.md) recoge esa decisión y el [ADR de estilos](docs/05-adr/0004-css-vars-tenant-branding.md) explica el uso de variables CSS para la identidad de cada institución.
-- [Frontend CI](https://github.com/HeberYesid/AulaAlDia-frontend/actions/workflows/ci.yml) instala desde el lockfile y ejecuta lint, build, integración y cobertura. El recorrido en navegador con PostgreSQL está definido en el [workflow manual del backend](https://github.com/HeberYesid/AulaAlDia-backend-public/actions/workflows/aula-e2e.yml).
+- [Frontend CI](https://github.com/HeberYesid/AulaAlDia-frontend/actions/workflows/ci.yml) instala desde el lockfile y ejecuta lint, build, integración y cobertura. El recorrido en navegador con PostgreSQL está definido en el [workflow manual del backend](https://github.com/HeberYesid/AulaAlDia-backend-public/actions/workflows/aula-e2e.yml). GitHub Actions está desactivado en la copia pública del backend. Para reproducir las pruebas, sigue la guía local.
 
 ## Tabla de contenidos
 

@@ -37,4 +37,4 @@ pnpm test:integration
 pnpm test:coverage
 ```
 
-[Frontend CI](https://github.com/HeberYesid/AulaAlDia-frontend/actions/workflows/ci.yml) runs these checks. For browser coverage against the real API, follow the [E2E guide](docs/04-quality/e2e-api-real.md) or inspect the [backend's manual E2E workflow](https://github.com/HeberYesid/AulaAlDia-backend-public/actions/workflows/aula-e2e.yml). Vite embeds environment values at build time, so production settings must be available before the build.
+[Frontend CI](https://github.com/HeberYesid/AulaAlDia-frontend/actions/workflows/ci.yml) runs these checks. For browser coverage against the real API, follow the [E2E guide](docs/04-quality/e2e-api-real.md) or inspect the [backend's manual E2E workflow](https://github.com/HeberYesid/AulaAlDia-backend-public/actions/workflows/aula-e2e.yml). GitHub Actions is disabled in the public backend repository. Use the local guide to reproduce the tests. Vite embeds environment values at build time, so production settings must be available before the build.
