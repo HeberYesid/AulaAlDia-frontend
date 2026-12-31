@@ -1,14 +1,22 @@
-﻿# Aula al Día · Gestión académica
+# Aula al Día · Gestión académica
 
 [English](README.en.md)
 
 Estudiantes, docentes y administradores comparten una plataforma con vistas distintas para horarios, notas y comunicación escolar.
 
-[Abrir demo](https://aula-al-dia-frontend.vercel.app) · [Rutas de la aplicación](src/App.jsx) · [Recorridos de extremo a extremo](e2e)
+[Sitio público](https://aula-al-dia-frontend.vercel.app) · [Rutas de la aplicación](src/App.jsx) · [Recorridos de extremo a extremo](e2e)
+
+## Demo local grabada
+
+El recorrido muestra el panel docente, las materias y los mensajes. Se grabó con Playwright contra Django y una base SQLite local con datos ficticios.
+
+[Ver video (WebM)](docs/demo/walkthrough.webm) · [Ver materias](docs/demo/subjects.png) · [Ver mensajes](docs/demo/messages.png) · [Preparar datos ficticios](https://github.com/HeberYesid/AulaAlDia-backend-public#probar-con-datos-de-demostración)
+
+![Panel docente de Aula al Día con datos ficticios](docs/demo/dashboard.png)
 
 ## Recorrido para revisar el proyecto
 
-Abre la [portada pública](https://aula-al-dia-frontend.vercel.app/home) y la [pantalla de ingreso](https://aula-al-dia-frontend.vercel.app/login). Los paneles requieren cuenta y permisos de institución. El [recorrido de Playwright](docs/04-quality/e2e-api-real.md) usa cuentas ficticias y una API desechable para comprobar el ingreso y el aislamiento de materias entre dos instituciones.
+Abre la [portada pública](https://aula-al-dia-frontend.vercel.app/home) y la [pantalla de ingreso](https://aula-al-dia-frontend.vercel.app/login). Los paneles requieren cuenta y permisos de institución. El 31 de diciembre de 2026, la API que usa Vercel devolvió HTTP 503 en la ruta de salud. Para probar el ingreso y los paneles, ejecuta la API y el frontend en local. El [recorrido de Playwright](docs/04-quality/e2e-api-real.md) usa cuentas ficticias y una API desechable para comprobar el ingreso y el aislamiento de materias entre dos instituciones.
 
 ```mermaid
 flowchart LR

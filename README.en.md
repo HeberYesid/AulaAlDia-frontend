@@ -4,9 +4,17 @@ React school portal for students, guardians, teachers and administrators. The ap
 
 [Español and architecture diagram](README.md#recorrido-para-revisar-el-proyecto) · [Django backend](https://github.com/HeberYesid/AulaAlDia-backend-public) · [Design guide](DESIGN.md)
 
+## Recorded local demo
+
+The walkthrough shows the teacher dashboard, subjects and messages. Playwright recorded the app against Django and a local SQLite database with synthetic data.
+
+[Watch the video (WebM)](docs/demo/walkthrough.webm) · [View subjects](docs/demo/subjects.png) · [View messages](docs/demo/messages.png) · [Set up demo data](https://github.com/HeberYesid/AulaAlDia-backend-public/blob/main/README.en.md#run-a-local-demo)
+
+![AulaAlDia teacher dashboard with synthetic data](docs/demo/dashboard.png)
+
 ## Try the public pages
 
-Open the [public homepage](https://aula-al-dia-frontend.vercel.app/home) and [sign-in page](https://aula-al-dia-frontend.vercel.app/login). Dashboards require an account with the right institution permissions. The [Playwright walkthrough](docs/04-quality/e2e-api-real.md) uses synthetic accounts against a disposable backend to exercise sign-in, sign-out and course isolation across two institutions. Its isolation scenario does not verify session persistence under rapid reloads.
+Open the [public homepage](https://aula-al-dia-frontend.vercel.app/home) and [sign-in page](https://aula-al-dia-frontend.vercel.app/login). Dashboards require an account with the right institution permissions. On December 31, 2026, the API used by Vercel returned HTTP 503 from its health endpoint. Run the API and frontend locally to try sign-in and the dashboards. The [Playwright walkthrough](docs/04-quality/e2e-api-real.md) uses synthetic accounts against a disposable backend to exercise sign-in, sign-out and course isolation across two institutions. Its isolation scenario does not verify session persistence under rapid reloads.
 
 ## What to review
 
